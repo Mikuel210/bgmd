@@ -1,6 +1,6 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { sourceFromTrack } from "../src/cli/downloader";
-import type { TrackMetadata } from "../src/cli/resolver";
+import type { ITunesTrack } from "../src/cli/resolver";
 
 setDefaultTimeout(1_000_000);
 
@@ -11,7 +11,7 @@ wrong version: Four Tet - Ending
 i think minecraft had wrong audios?
 */
 
-function getTrack(name: string, artist: string, durationMs: number): TrackMetadata {
+function getTrack(name: string, artist: string, durationMs: number): ITunesTrack {
   return {
     id: 1,
     name,

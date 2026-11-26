@@ -15,15 +15,22 @@ import {
   validateTimeSpanMs,
 } from "onectl";
 
-import { songAdd, songEdit, songList, songRemove, songShow } from "./commands/song";
-import { artistEdit, artistList, artistRemove, artistShow } from "./commands/artist";
 import { albumEdit, albumList, albumRemove, albumShow } from "./commands/album";
+import { artistEdit, artistList, artistRemove, artistShow } from "./commands/artist";
 import { captureAlbum, captureArtist, captureSong } from "./commands/capture";
 import { pause, play, resume, skip, status, stop } from "./commands/general";
 import { pull } from "./commands/pull";
+import { songAdd, songEdit, songList, songRemove, songShow } from "./commands/song";
+
+const CONTROL_PLAYBACK = "Control playback";
+const MANAGE_SONGS = "Manage songs";
+const MANAGE_ALBUMS = "Manage albums";
+const MANAGE_ARTISTS = "Manage artists";
+const MANAGE_DOWNLOADS = "Manage downloads";
 
 const cli = createCommandFramework("bgmctl");
-let args = Bun.argv.slice(2);
+const validateSongDuration = (input: string) => validateTimeSpanMs(input, true);
+const args = Bun.argv.slice(2);
 
 cli.registerCommand({
   route: [],
@@ -35,6 +42,7 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["status"],
+  category: CONTROL_PLAYBACK,
   description: "See the current status of playback",
   args: [],
   flags: [],
@@ -43,12 +51,14 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["play"],
+  category: CONTROL_PLAYBACK,
   description: "Play a song, album or artist",
   args: [
     {
       name: "query",
       description: "The name or ID of the item to play",
       validate: validateEntity,
+      params: true,
     },
   ],
   flags: [
@@ -72,6 +82,7 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["skip"],
+  category: CONTROL_PLAYBACK,
   description: "Skip the current song",
   args: [],
   flags: [],
@@ -80,6 +91,7 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["pause"],
+  category: CONTROL_PLAYBACK,
   description: "Pause the current song",
   args: [],
   flags: [],
@@ -88,6 +100,7 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["resume"],
+  category: CONTROL_PLAYBACK,
   description: "Resume the current song",
   args: [],
   flags: [],
@@ -96,6 +109,7 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["stop"],
+  category: CONTROL_PLAYBACK,
   description: "Stop playback",
   args: [],
   flags: [],
@@ -103,7 +117,16 @@ cli.registerCommand({
 });
 
 cli.registerCommand({
+  route: ["song"],
+  description: MANAGE_SONGS,
+  args: [],
+  flags: [],
+  executable: false,
+});
+
+cli.registerCommand({
   route: ["song", "list"],
+  category: MANAGE_SONGS,
   description: "List all songs in the library",
   args: [],
   flags: [],
@@ -112,6 +135,7 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["song", "add"],
+  category: MANAGE_SONGS,
   description: "Add a song to the library",
   args: [
     {
@@ -131,8 +155,8 @@ cli.registerCommand({
     },
     {
       name: "duration",
-      description: "The duration of the song to add",
-      validate: validateTimeSpanMs,
+      description: "The duration of the song to add ([HH:]MM:SS)",
+      validate: validateSongDuration,
     },
   ],
   flags: [
@@ -170,12 +194,14 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["song", "capture"],
+  category: MANAGE_SONGS,
   description: "Search and add a song to the library",
   args: [
     {
       name: "name",
       description: "The name of the song to capture",
       validate: validateString,
+      params: true,
     },
   ],
   flags: [],
@@ -184,12 +210,14 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["song", "show"],
+  category: MANAGE_SONGS,
   description: "Show the properties of a song",
   args: [
     {
       name: "song",
       description: "The name or ID of the song to show",
       validate: validateSong,
+      params: true,
     },
   ],
   flags: [],
@@ -198,12 +226,14 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["song", "edit"],
+  category: MANAGE_SONGS,
   description: "Edit the properties of a song",
   args: [
     {
       name: "song",
       description: "The name or ID of the song to show",
       validate: validateSong,
+      params: true,
     },
   ],
   flags: [
@@ -231,9 +261,9 @@ cli.registerCommand({
     {
       longName: "duration",
       shortName: "d",
-      description: "Change the duration of the song",
+      description: "Change the duration of the song ([HH:]MM:SS)",
       switch: false,
-      validate: validateTimeSpanMs,
+      validate: validateSongDuration,
     },
     {
       longName: "disc-number",
@@ -268,12 +298,14 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["song", "remove"],
+  category: MANAGE_SONGS,
   description: "Remove a song from the library",
   args: [
     {
       name: "song",
       description: "The name or ID of the song to remove",
       validate: validateSong,
+      params: true,
     },
   ],
   flags: [],
@@ -281,7 +313,16 @@ cli.registerCommand({
 });
 
 cli.registerCommand({
+  route: ["album"],
+  description: MANAGE_ALBUMS,
+  args: [],
+  flags: [],
+  executable: false,
+});
+
+cli.registerCommand({
   route: ["album", "list"],
+  category: MANAGE_ALBUMS,
   description: "List all albums in the library",
   args: [],
   flags: [],
@@ -290,12 +331,14 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["album", "capture"],
+  category: MANAGE_ALBUMS,
   description: "Search and add an album to the library",
   args: [
     {
       name: "name",
       description: "The name of the album to capture",
       validate: validateString,
+      params: true,
     },
   ],
   flags: [],
@@ -304,12 +347,14 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["album", "show"],
+  category: MANAGE_ALBUMS,
   description: "Show the properties of an album",
   args: [
     {
       name: "album",
       description: "The name of the album to show",
       validate: validateAlbum,
+      params: true,
     },
   ],
   flags: [],
@@ -318,12 +363,14 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["album", "edit"],
+  category: MANAGE_ALBUMS,
   description: "Edit the properties of an album",
   args: [
     {
       name: "album",
       description: "The name of the album to edit",
       validate: validateAlbum,
+      params: true,
     },
   ],
   flags: [
@@ -347,12 +394,14 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["album", "remove"],
+  category: MANAGE_ALBUMS,
   description: "Remove an album from the library",
   args: [
     {
       name: "album",
       description: "The name of the album to remove",
       validate: validateAlbum,
+      params: true,
     },
   ],
   flags: [],
@@ -360,7 +409,16 @@ cli.registerCommand({
 });
 
 cli.registerCommand({
+  route: ["artist"],
+  description: MANAGE_ARTISTS,
+  args: [],
+  flags: [],
+  executable: false,
+});
+
+cli.registerCommand({
   route: ["artist", "list"],
+  category: MANAGE_ARTISTS,
   description: "List all artists in the library",
   args: [],
   flags: [],
@@ -369,12 +427,14 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["artist", "capture"],
+  category: MANAGE_ARTISTS,
   description: "Search and add an artist to the library",
   args: [
     {
       name: "name",
       description: "The name of the artist to capture",
       validate: validateString,
+      params: true,
     },
   ],
   flags: [],
@@ -383,12 +443,14 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["artist", "show"],
+  category: MANAGE_ARTISTS,
   description: "Show the properties of an artist",
   args: [
     {
       name: "artist",
       description: "The name of the artist to show",
       validate: validateArtist,
+      params: true,
     },
   ],
   flags: [],
@@ -397,12 +459,14 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["artist", "edit"],
+  category: MANAGE_ARTISTS,
   description: "Edit the properties of an artist",
   args: [
     {
       name: "artist",
       description: "The name of the artist to edit",
       validate: validateArtist,
+      params: true,
     },
   ],
   flags: [
@@ -419,12 +483,14 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["artist", "remove"],
+  category: MANAGE_ARTISTS,
   description: "Remove an artist from the library",
   args: [
     {
       name: "artist",
       description: "The name of the artist to remove",
       validate: validateArtist,
+      params: true,
     },
   ],
   flags: [],
@@ -433,6 +499,7 @@ cli.registerCommand({
 
 cli.registerCommand({
   route: ["pull"],
+  category: MANAGE_DOWNLOADS,
   description: "Download all missing songs in the library",
   args: [],
   flags: [],

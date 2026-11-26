@@ -1,18 +1,20 @@
 import {
-  LibrarySchema,
   type Album,
   type AlbumData,
+  type AlbumMetadata,
   type Artist,
   type ArtistData,
+  type ArtistMetadata,
   type Library,
+  LibrarySchema,
   type Song,
   type SongData,
 } from "../core/library";
 
-import type { Result } from "../core/task";
+import path from "node:path";
 import { createStore } from "onectl";
 import { HOME_PATH } from "../core/config";
-import path from "node:path";
+import type { Result } from "../core/task";
 
 const LIBRARY_FILENAME = "library.json";
 const store = createStore(path.join(HOME_PATH, ".config/bgmd"));
@@ -84,10 +86,10 @@ export function getSong(id: string): Promise<Result<Song>> {
 export function isValidTrackNumber<T extends SongData>(songs: Song[], song: T): boolean {
   return !songs.some(
     (e) =>
-      e.artist == song.artist &&
-      e.album == song.album &&
-      e.discNumber == song.discNumber &&
-      e.trackNumber == song.trackNumber,
+      e.artist == song.artist
+      && e.album == song.album
+      && e.discNumber == song.discNumber
+      && e.trackNumber == song.trackNumber,
   );
 }
 
@@ -272,6 +274,12 @@ export async function editAlbum(oldData: AlbumData, newData: AlbumData): Promise
       song.artist = newData.artist;
     }
 
+    // Edit metadata
+    editAlbumMetadata(oldData, {
+      name: newData.name,
+      artist: newData.artist,
+    });
+
     return {
       success: true,
       value: { ...newData, songs },
@@ -304,9 +312,70 @@ export async function removeAlbum(data: AlbumData): Promise<Result<Album>> {
       library.songs.splice(index, 1);
     }
 
+    // Delte metadata
+    removeAlbumMetadata(data);
+
     return {
       success: true,
       value: match,
+    };
+  });
+}
+
+export function getAlbumMetadata(data: AlbumData): Promise<Result<AlbumMetadata>> {
+  return withLibrary(async (library) => {
+    const result = library.albumMetadata.find(e => e.name == data.name && e.artist == data.artist);
+
+    if (result) {
+      return {
+        success: true,
+        value: result,
+      };
+    }
+
+    const metadata: AlbumMetadata = {
+      name: data.name,
+      artist: data.artist,
+    };
+
+    library.albumMetadata.push(metadata);
+
+    return {
+      success: true,
+      value: metadata,
+    };
+  });
+}
+
+export function editAlbumMetadata(data: AlbumData, metadata: AlbumMetadata): Promise<Result<AlbumMetadata>> {
+  removeAlbumMetadata(data);
+
+  return withLibrary(async (library) => {
+    library.albumMetadata.push(metadata);
+
+    return {
+      success: true,
+      value: metadata,
+    };
+  });
+}
+
+export function removeAlbumMetadata(data: AlbumData): Promise<Result<AlbumMetadata>> {
+  return withLibrary(async (library) => {
+    const result = library.albumMetadata.find(e => e.name == data.name && e.artist == data.artist);
+
+    if (!result) {
+      return {
+        success: false,
+        error: "Album not found",
+      };
+    }
+
+    library.albumMetadata.splice(library.albumMetadata.indexOf(result), 1);
+
+    return {
+      success: true,
+      value: result,
     };
   });
 }
@@ -423,6 +492,63 @@ export async function removeArtist(data: ArtistData): Promise<Result<Artist>> {
     return {
       success: true,
       value: match,
+    };
+  });
+}
+
+export function getArtistMetadata(data: ArtistData): Promise<Result<ArtistMetadata>> {
+  return withLibrary(async (library) => {
+    const result = library.artistMetadata.find(e => e.name == data.name);
+
+    if (result) {
+      return {
+        success: true,
+        value: result,
+      };
+    }
+
+    const metadata: ArtistMetadata = {
+      name: data.name,
+    };
+
+    library.artistMetadata.push(metadata);
+
+    return {
+      success: true,
+      value: metadata,
+    };
+  });
+}
+
+export function editArtistMetadata(data: ArtistData, metadata: ArtistMetadata): Promise<Result<ArtistMetadata>> {
+  removeArtistMetadata(data);
+
+  return withLibrary(async (library) => {
+    library.artistMetadata.push(metadata);
+
+    return {
+      success: true,
+      value: metadata,
+    };
+  });
+}
+
+export function removeArtistMetadata(data: ArtistData): Promise<Result<ArtistMetadata>> {
+  return withLibrary(async (library) => {
+    const result = library.artistMetadata.find(e => e.name == data.name);
+
+    if (!result) {
+      return {
+        success: false,
+        error: "Artist not found",
+      };
+    }
+
+    library.artistMetadata.splice(library.artistMetadata.indexOf(result), 1);
+
+    return {
+      success: true,
+      value: result,
     };
   });
 }

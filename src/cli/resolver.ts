@@ -1,28 +1,28 @@
-import { forEachConcurrent, type Result } from "../core/task";
 import { createSpinner, reserveLines } from "onectl";
-import { CONCURRENT_TASKS } from "../core/config";
 import { fetchResult } from "onectl";
+import { CONCURRENT_TASKS } from "../core/config";
+import { forEachConcurrent, type Result } from "../core/task";
 
 const SEARCH_LIMIT = 5;
 
-export interface ArtistMetadata {
+export interface ITunesArtist {
   id: number;
   name: string;
 }
 
-export interface AlbumMetadata {
+export interface ITunesAlbum {
   id: number;
   name: string;
-  artist: ArtistMetadata;
+  artist: ITunesArtist;
 }
 
-export interface TrackMetadata {
+export interface ITunesTrack {
   id: number;
   name: string;
   discNumber: number;
   trackNumber: number;
   durationMs: number;
-  album: AlbumMetadata;
+  album: ITunesAlbum;
 }
 
 // Search
@@ -55,11 +55,11 @@ async function search(
 export async function searchArtists(
   query: string,
   limit: number = SEARCH_LIMIT,
-): Promise<Result<ArtistMetadata[]>> {
+): Promise<Result<ITunesArtist[]>> {
   const result = await search(query, limit, "musicArtist", "artist");
   if (!result.success) return result;
 
-  const artists: ArtistMetadata[] = result.value.map((e) => {
+  const artists: ITunesArtist[] = result.value.map((e) => {
     return {
       id: e.artistId,
       name: e.artistName,
@@ -75,11 +75,11 @@ export async function searchArtists(
 export async function searchAlbums(
   query: string,
   limit: number = SEARCH_LIMIT,
-): Promise<Result<AlbumMetadata[]>> {
+): Promise<Result<ITunesAlbum[]>> {
   const result = await search(query, limit, "album", "collection");
   if (!result.success) return result;
 
-  const albums: AlbumMetadata[] = result.value.map((e) => {
+  const albums: ITunesAlbum[] = result.value.map((e) => {
     return {
       id: e.collectionId,
       name: e.collectionName,
@@ -99,11 +99,11 @@ export async function searchAlbums(
 export async function searchTracks(
   query: string,
   limit: number = SEARCH_LIMIT,
-): Promise<Result<TrackMetadata[]>> {
+): Promise<Result<ITunesTrack[]>> {
   const result = await search(query, limit, "musicTrack", "track");
   if (!result.success) return result;
 
-  const tracks: TrackMetadata[] = result.value.map((e) => {
+  const tracks: ITunesTrack[] = result.value.map((e) => {
     return {
       id: e.trackId,
       name: e.trackName,
@@ -128,7 +128,7 @@ export async function searchTracks(
 }
 
 // Fetch tracks
-export async function tracksFromAlbum(album: AlbumMetadata): Promise<Result<TrackMetadata[]>> {
+export async function tracksFromAlbum(album: ITunesAlbum): Promise<Result<ITunesTrack[]>> {
   const result = await fetchResult<Record<string, any>>(
     `https://itunes.apple.com/lookup?id=${album.id}&entity=song`,
   );
@@ -136,7 +136,7 @@ export async function tracksFromAlbum(album: AlbumMetadata): Promise<Result<Trac
   if (!result.success) return result;
   const response: Record<string, any>[] = result.value.results;
 
-  const tracks: TrackMetadata[] = response
+  const tracks: ITunesTrack[] = response
     .filter((e) => e.wrapperType == "track")
     .map((e) => {
       return {
@@ -162,7 +162,7 @@ export async function tracksFromAlbum(album: AlbumMetadata): Promise<Result<Trac
   };
 }
 
-async function albumsFromArtist(artist: ArtistMetadata): Promise<Result<AlbumMetadata[]>> {
+async function albumsFromArtist(artist: ITunesArtist): Promise<Result<ITunesAlbum[]>> {
   const result = await fetchResult<Record<string, any>>(
     `https://itunes.apple.com/lookup?id=${artist.id}&entity=album`,
   );
@@ -170,7 +170,7 @@ async function albumsFromArtist(artist: ArtistMetadata): Promise<Result<AlbumMet
 
   const response: Record<string, any>[] = result.value.results;
 
-  const albums: AlbumMetadata[] = response
+  const albums: ITunesAlbum[] = response
     .filter((e) => e.wrapperType == "collection" && e.artistName == artist.name)
     .map((e) => {
       return {
@@ -189,7 +189,7 @@ async function albumsFromArtist(artist: ArtistMetadata): Promise<Result<AlbumMet
   };
 }
 
-export async function tracksFromArtist(artist: ArtistMetadata): Promise<Result<TrackMetadata[]>> {
+export async function tracksFromArtist(artist: ITunesArtist): Promise<Result<ITunesTrack[]>> {
   // Fetch albums
   reserveLines(1);
   const spinner = createSpinner("Fetching albums...", 0);
@@ -199,7 +199,7 @@ export async function tracksFromArtist(artist: ArtistMetadata): Promise<Result<T
   spinner.succeed("Albums fetched");
 
   const albums = albumsResult.value;
-  const tracks: TrackMetadata[] = [];
+  const tracks: ITunesTrack[] = [];
 
   // Fetch tracks
   reserveLines(Math.min(CONCURRENT_TASKS, albums.length));

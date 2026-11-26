@@ -1,9 +1,9 @@
-import type { Result } from "../core/task";
-import type { Song } from "../core/library";
-import type { TrackMetadata } from "./resolver";
-import { MUSIC_PATH } from "../core/config";
-import path from "node:path";
 import Fuse from "fuse.js";
+import path from "node:path";
+import { MUSIC_PATH } from "../core/config";
+import type { Song } from "../core/library";
+import type { Result } from "../core/task";
+import type { ITunesTrack } from "./resolver";
 
 // Sanitize filenames
 const ILLEGAL = /[\/\?<>\\:\*\|":]/g;
@@ -32,7 +32,7 @@ type ScoredVideo = VideoMetadata & {
   score: number;
 };
 
-async function getVideos(track: TrackMetadata, count: number): Promise<Result<ScoredVideo[]>> {
+async function getVideos(track: ITunesTrack, count: number): Promise<Result<ScoredVideo[]>> {
   const query = `ytsearch${count}:${track.album.artist.name} - ${track.name}`;
   const format = "%(id)s>%(channel)s>%(title)s>%(duration)s";
   const args = ["yt-dlp", "--simulate", "--print", format, query];
@@ -100,9 +100,9 @@ async function getVideos(track: TrackMetadata, count: number): Promise<Result<Sc
 
     // Penalize live versions and music videos
     if (
-      (!trackName.includes("live") && title.includes("live")) ||
-      (!trackName.includes("concert") && title.includes("concert")) ||
-      (!trackName.includes("video") && title.includes("video") && !title.includes("lyric"))
+      (!trackName.includes("live") && title.includes("live"))
+      || (!trackName.includes("concert") && title.includes("concert"))
+      || (!trackName.includes("video") && title.includes("video") && !title.includes("lyric"))
     ) {
       score *= 2;
     }
@@ -119,7 +119,7 @@ async function getVideos(track: TrackMetadata, count: number): Promise<Result<Sc
   };
 }
 
-export async function sourceFromTrack(track: TrackMetadata): Promise<Result<string>> {
+export async function sourceFromTrack(track: ITunesTrack): Promise<Result<string>> {
   const result = await getVideos(track, 5);
 
   if (!result.success) {

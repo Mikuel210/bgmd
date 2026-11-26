@@ -1,24 +1,24 @@
 import {
+  type ITunesAlbum,
+  type ITunesArtist,
+  type ITunesTrack,
   searchAlbums,
   searchArtists,
   searchTracks,
   tracksFromAlbum,
   tracksFromArtist,
-  type AlbumMetadata,
-  type ArtistMetadata,
-  type TrackMetadata,
 } from "../resolver";
 
-import { forEachConcurrent, WarningState, type Result, type WarningResult } from "../../core/task";
-import { SongState, type Song, type SongData } from "../../core/library";
 import type { Argument, Flag } from "onectl";
 import { createSpinner, promptOptions, reserveLines } from "onectl";
-import { logTracksResult, stringifySong } from "../formatter";
-import { post_librarySongs, post_librarySongsValidate } from "../connection";
 import { CONCURRENT_TASKS } from "../../core/config";
+import { type Song, type SongData, SongState } from "../../core/library";
+import { forEachConcurrent, type Result, type WarningResult, WarningState } from "../../core/task";
+import { post_librarySongs, post_librarySongsValidate } from "../connection";
 import { sourceFromTrack } from "../downloader";
+import { logTracksResult, stringifySong } from "../formatter";
 
-async function captureTrack(track: TrackMetadata): Promise<WarningResult<Song>> {
+async function captureTrack(track: ITunesTrack): Promise<WarningResult<Song>> {
   let data: SongData = {
     name: track.name,
     album: track.album.name,
@@ -73,7 +73,7 @@ async function capture<T extends { name: string }>(
   query: string,
   search: (query: string) => Promise<Result<T[]>>,
   stringify: (entry: T) => string,
-  getTracks: (entry: T) => Promise<Result<TrackMetadata[]>>,
+  getTracks: (entry: T) => Promise<Result<ITunesTrack[]>>,
   pronoun: string,
   itemName: string,
 ): Promise<number> {
@@ -138,7 +138,7 @@ async function capture<T extends { name: string }>(
 export async function captureSong(args: Argument[], flags: Flag[]): Promise<number> {
   const query = args[0]!.value as string;
 
-  return await capture<TrackMetadata>(
+  return await capture<ITunesTrack>(
     query,
     searchTracks,
     (track) => `${track.album.artist.name} - ${track.name} (${track.album.name})`,
@@ -156,7 +156,7 @@ export async function captureSong(args: Argument[], flags: Flag[]): Promise<numb
 export async function captureAlbum(args: Argument[], flags: Flag[]): Promise<number> {
   const query = args[0]!.value as string;
 
-  return await capture<AlbumMetadata>(
+  return await capture<ITunesAlbum>(
     query,
     searchAlbums,
     (album) => `${album.artist.name} - ${album.name}`,
@@ -169,7 +169,7 @@ export async function captureAlbum(args: Argument[], flags: Flag[]): Promise<num
 export async function captureArtist(args: Argument[], flags: Flag[]): Promise<number> {
   const query = args[0]!.value as string;
 
-  return await capture<ArtistMetadata>(
+  return await capture<ITunesArtist>(
     query,
     searchArtists,
     (artist) => artist.name,
