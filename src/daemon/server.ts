@@ -1,9 +1,9 @@
 import {
   AlbumDataSchema,
   ArtistDataSchema,
+  type PlaybackRequest,
   SongDataSchema,
   SongSchema,
-  type PlaybackRequest,
   type Status,
 } from "../core/library";
 
@@ -34,9 +34,9 @@ import {
   stop,
 } from "./player";
 
-import type { Result } from "../core/task";
-import { PORT } from "../core/config";
 import z from "zod";
+import { PORT } from "../core/config";
+import type { Result } from "../core/task";
 
 export function serve(): void {
   const server = Bun.serve({

@@ -1,6 +1,6 @@
-import type { Album, Artist, Song, Status } from "../core/library";
-import { MAX_QUEUE_ITEMS } from "../core/config";
 import { styleText } from "node:util";
+import { MAX_QUEUE_ITEMS } from "../core/config";
+import type { Album, Artist, Song, Status } from "../core/library";
 
 export const DARK_TEAL = "#80CBC4";
 export const DARK_GREY = "#9E9E9E";
@@ -50,13 +50,22 @@ export function stringifyArtist(artist: Artist): string {
   return `${artist.name} ${styleText(DARK_GREY, `(${albums})`)}`;
 }
 
+export function formatPull(pull: boolean | undefined, resolved: boolean): string {
+  if (pull === true)
+    return "true";
+  else if (pull === false)
+    return "false";
+  else
+    return `inherit (${resolved ? "true" : "false"})`;
+}
+
 export function formatMs(input: number): string {
   const seconds = Math.floor((input / 1000) % 60);
   const minutes = Math.floor((input / 1000 / 60) % 60);
   const hours = Math.floor(input / 1000 / 60 / 60);
 
   return (
-    (hours > 0 ? String(hours).padStart(2, "0") + ":" : "") +
-    `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+    (hours > 0 ? String(hours).padStart(2, "0") + ":" : "")
+    + `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
   );
 }

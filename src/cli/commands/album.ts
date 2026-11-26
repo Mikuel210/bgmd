@@ -1,9 +1,10 @@
-import type { Album, AlbumData } from "../../core/library";
-import type { Argument, Flag } from "onectl";
-import { DARK_GREY, stringifyAlbum } from "../formatter";
-import { delete_libraryAlbums, get_libraryAlbums, put_libraryAlbums } from "../connection";
 import { styleText } from "node:util";
+import type { Argument, Flag } from "onectl";
 import { logObject } from "onectl";
+import type { Album, AlbumData } from "../../core/library";
+import { delete_libraryAlbums, get_libraryAlbums, put_libraryAlbums } from "../connection";
+import { DARK_GREY, formatPull, stringifyAlbum } from "../formatter";
+import { resolveAlbumPull } from "./pull";
 
 export async function albumList(args: Argument[], flags: Flag[]): Promise<number> {
   const result = await get_libraryAlbums();
@@ -25,6 +26,7 @@ export async function albumShow(args: Argument[], flags: Flag[]): Promise<number
     name: album.name,
     artist: album.artist,
     tracks: album.songs.length,
+    pull: formatPull(album.pull, resolveAlbumPull(album)),
   });
 
   console.log("\nTracks:");
@@ -50,6 +52,9 @@ export async function albumEdit(args: Argument[], flags: Flag[]): Promise<number
         break;
       case "artist":
         newData.artist = flag.value as string;
+        break;
+      case "pull":
+        newData.pull = flag.value as boolean | undefined;
         break;
     }
 

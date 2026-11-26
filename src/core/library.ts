@@ -23,6 +23,8 @@ export const SongSchema = EntityMetadataSchema.extend({
   youtubeSource: z.string().optional(),
   localSource: z.string().optional(),
   pull: z.boolean().optional(),
+  albumPull: z.boolean().optional(),
+  artistPull: z.boolean().optional(),
   state: SongStateSchema,
   mood: z.record(z.string(), z.number()),
   tags: z.array(z.string()),
@@ -33,6 +35,7 @@ export const SongDataSchema = SongSchema.omit({ id: true });
 export const AlbumSchema = z.object({
   name: z.string(),
   artist: z.string(),
+  pull: z.boolean().optional(),
   songs: z.array(SongSchema),
 });
 
@@ -41,6 +44,7 @@ export const AlbumDataSchema = AlbumSchema.omit({ songs: true });
 export const ArtistSchema = z.object({
   name: z.string(),
   albums: z.array(AlbumSchema),
+  pull: z.boolean().optional(),
 });
 
 export const ArtistDataSchema = ArtistSchema.omit({ albums: true });
@@ -51,20 +55,9 @@ export const DimensionSchema = z.object({
   max: z.number(),
 });
 
-export const AlbumMetadataSchema = EntityMetadataSchema.extend({
-  name: z.string(),
-  artist: z.string(),
-});
-
-export const ArtistMetadataSchema = EntityMetadataSchema.extend({
-  name: z.string(),
-});
-
 export const LibrarySchema = z.object({
   dimensions: z.array(DimensionSchema).default([]),
   songs: z.array(SongSchema).default([]),
-  albumMetadata: z.array(AlbumMetadataSchema).default([]),
-  artistMetadata: z.array(ArtistMetadataSchema).default([]),
 });
 
 // Types
@@ -74,8 +67,6 @@ export type Album = z.infer<typeof AlbumSchema>;
 export type AlbumData = z.infer<typeof AlbumDataSchema>;
 export type Artist = z.infer<typeof ArtistSchema>;
 export type ArtistData = z.infer<typeof ArtistDataSchema>;
-export type AlbumMetadata = z.infer<typeof AlbumMetadataSchema>;
-export type ArtistMetadata = z.infer<typeof ArtistMetadataSchema>;
 export type Library = z.infer<typeof LibrarySchema>;
 
 export type Status = { playing: true; paused: boolean; song: Song; queue: Song[] } | { playing: false };

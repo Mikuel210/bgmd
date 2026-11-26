@@ -5,10 +5,10 @@ import {
   get_librarySongsId,
 } from "./connection";
 
+import { fuzzySearch, promptOptions } from "onectl";
 import { type Album, type Artist, type Entity, type Song } from "../core/library";
 import type { Result } from "../core/task";
 import { stringifyAlbum, stringifyArtist, stringifySong } from "./formatter";
-import { fuzzySearch, promptOptions } from "onectl";
 
 const HTTP_PREFIXES = ["https://www.", "https://", "http://www.", "http://"];
 const YOUTUBE_PREFIXES = ["youtube.com/watch?v=", "youtu.be/"];
@@ -103,6 +103,32 @@ export async function validateEntity(input: string): Promise<Result<Entity>> {
     success: true,
     value: matchResult.value,
   };
+}
+
+export async function validateOptionalBoolean(input: string): Promise<Result<boolean | undefined>> {
+  input = input.trim().toLowerCase();
+
+  if (input == "true" || input == "t") {
+    return {
+      success: true,
+      value: true,
+    };
+  } else if (input == "false" || input == "f") {
+    return {
+      success: true,
+      value: false,
+    };
+  } else if (input == "inherit" || input == "unset") {
+    return {
+      success: true,
+      value: undefined,
+    };
+  } else {
+    return {
+      success: false,
+      error: "Value must be true, false or inherit",
+    };
+  }
 }
 
 // Songs

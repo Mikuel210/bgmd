@@ -5,10 +5,11 @@ import {
   put_librarySongs,
 } from "../connection";
 
-import { SongState, type Song, type SongData } from "../../core/library";
 import type { Argument, Flag } from "onectl";
-import { formatMs, stringifySong } from "../formatter";
 import { logObject } from "onectl";
+import { type Song, type SongData, SongState } from "../../core/library";
+import { formatMs, formatPull, stringifySong } from "../formatter";
+import { resolveSongPull } from "./pull";
 
 export async function songList(args: Argument[], flags: Flag[]): Promise<number> {
   const result = await get_librarySongs();
@@ -49,6 +50,9 @@ export async function songAdd(args: Argument[], flags: Flag[]): Promise<number> 
       case "track-number":
         data.trackNumber = flag.value as number;
         break;
+      case "pull":
+        data.pull = flag.value as boolean | undefined;
+        break;
       case "youtube-source":
         data.youtubeSource = flag.value as string;
         break;
@@ -82,6 +86,7 @@ export async function songShow(args: Argument[], flags: Flag[]): Promise<number>
     duration: formatMs(song.durationMs),
     "disc number": song.discNumber,
     "track number": song.trackNumber,
+    "pull": formatPull(song.pull, resolveSongPull(song)),
     "youtube source": song.youtubeSource ?? "(not set)",
     "local source": song.localSource ?? "(not set)",
   });
@@ -90,7 +95,7 @@ export async function songShow(args: Argument[], flags: Flag[]): Promise<number>
 }
 
 export async function songEdit(args: Argument[], flags: Flag[]): Promise<number> {
-  let song = args[0]!.value;
+  let song = args[0]!.value as Song;
   let changesMade = false;
 
   for (const flag of flags) {
@@ -112,6 +117,9 @@ export async function songEdit(args: Argument[], flags: Flag[]): Promise<number>
         break;
       case "track-number":
         song.trackNumber = flag.value as number;
+        break;
+      case "pull":
+        song.pull = flag.value as boolean | undefined;
         break;
       case "youtube-source":
         song.youtubeSource = flag.value as string;

@@ -1,8 +1,9 @@
-import type { Artist, ArtistData } from "../../core/library";
 import type { Argument, Flag } from "onectl";
-import { delete_libraryArtists, get_libraryArtists, put_libraryArtists } from "../connection";
-import { stringifyAlbum, stringifyArtist } from "../formatter";
 import { logObject } from "onectl";
+import type { Artist, ArtistData } from "../../core/library";
+import { delete_libraryArtists, get_libraryArtists, put_libraryArtists } from "../connection";
+import { formatPull, stringifyAlbum, stringifyArtist } from "../formatter";
+import { resolveArtistPull } from "./pull";
 
 export async function artistList(args: Argument[], flags: Flag[]): Promise<number> {
   const result = await get_libraryArtists();
@@ -26,6 +27,7 @@ export async function artistShow(args: Argument[], flags: Flag[]): Promise<numbe
     songs: artist.albums
       .map((e) => e.songs.length)
       .reduce((previous, current) => previous + current),
+    pull: formatPull(artist.pull, resolveArtistPull(artist)),
   });
 
   console.log("\nAlbums:");
@@ -48,6 +50,9 @@ export async function artistEdit(args: Argument[], flags: Flag[]): Promise<numbe
     switch (flag.longName) {
       case "name":
         newData.name = flag.value as string;
+        break;
+      case "pull":
+        newData.pull = flag.value as boolean | undefined;
         break;
     }
 

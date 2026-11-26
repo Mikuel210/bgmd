@@ -1,12 +1,24 @@
 import type { Argument, Flag } from "onectl";
-import type { Song } from "../../core/library";
-import { get_librarySongs, put_librarySongs } from "../connection";
 import { createSpinner, reserveLines } from "onectl";
 import { CONCURRENT_DOWNLOADS } from "../../core/config";
+import type { Album, AlbumData, ArtistData, Song, SongData } from "../../core/library";
 import { forEachConcurrent } from "../../core/task";
+import { get_librarySongs, put_librarySongs } from "../connection";
+import { downloadSong } from "../downloader";
 import { logTracksResult } from "../formatter";
 import { stringifySong } from "../formatter";
-import { downloadSong } from "../downloader";
+
+export function resolveArtistPull(data: ArtistData): boolean {
+  return data.pull ?? true; // TODO: Config
+}
+
+export function resolveAlbumPull(album: Album): boolean {
+  return album.pull ?? album.songs[0]?.artistPull ?? true;
+}
+
+export function resolveSongPull(data: SongData): boolean {
+  return data.pull ?? data.albumPull ?? data.artistPull ?? true;
+}
 
 export async function pull(args: Argument[], flags: Flag[]): Promise<number> {
   const songsResult = await get_librarySongs();
@@ -16,7 +28,7 @@ export async function pull(args: Argument[], flags: Flag[]): Promise<number> {
     return 1;
   }
 
-  const toPull = songsResult.value.filter((e) => e.youtubeSource && !e.localSource);
+  const toPull = songsResult.value.filter((e) => e.youtubeSource && !e.localSource && resolveSongPull(e));
 
   // Download songs
   reserveLines(Math.min(CONCURRENT_DOWNLOADS, toPull.length));

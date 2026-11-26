@@ -3,6 +3,7 @@ import {
   validateArtist,
   validateEntity,
   validateLocalSource,
+  validateOptionalBoolean,
   validateSong,
   validateYouTubeSource,
 } from "./validate";
@@ -175,6 +176,13 @@ cli.registerCommand({
       validate: validatePositiveInteger,
     },
     {
+      longName: "pull",
+      shortName: "p",
+      description: "Set whether to download the song on pull",
+      switch: false,
+      validate: validateOptionalBoolean,
+    },
+    {
       longName: "youtube-source",
       shortName: "y",
       description: "Add a YouTube source for the song",
@@ -243,6 +251,7 @@ cli.registerCommand({
       description: "Change the name of the song",
       switch: false,
       validate: validateString,
+      params: true,
     },
     {
       longName: "album",
@@ -250,6 +259,7 @@ cli.registerCommand({
       description: "Change the album of the song",
       switch: false,
       validate: validateString,
+      params: true,
     },
     {
       longName: "artist",
@@ -257,6 +267,7 @@ cli.registerCommand({
       description: "Change the artist of the song",
       switch: false,
       validate: validateString,
+      params: true,
     },
     {
       longName: "duration",
@@ -270,6 +281,13 @@ cli.registerCommand({
       description: "Change the disc number for the song",
       switch: false,
       validate: validatePositiveInteger,
+    },
+    {
+      longName: "pull",
+      shortName: "p",
+      description: "Change whether to download the song on pull",
+      switch: false,
+      validate: validateOptionalBoolean,
     },
     {
       longName: "track-number",
@@ -380,6 +398,7 @@ cli.registerCommand({
       description: "Change the name of the album",
       switch: false,
       validate: validateString,
+      params: true,
     },
     {
       longName: "artist",
@@ -387,6 +406,15 @@ cli.registerCommand({
       description: "Change the artist of the album",
       switch: false,
       validate: validateString,
+      params: true,
+    },
+    {
+      longName: "pull",
+      shortName: "p",
+      description: "Change whether to download the song on pull",
+      switch: false,
+      validate: validateOptionalBoolean,
+      params: true,
     },
   ],
   run: albumEdit,
@@ -476,6 +504,15 @@ cli.registerCommand({
       description: "Change the name of the artist",
       switch: false,
       validate: validateString,
+      params: true,
+    },
+    {
+      longName: "pull",
+      shortName: "p",
+      description: "Change whether to download the song on pull",
+      switch: false,
+      validate: validateOptionalBoolean,
+      params: true,
     },
   ],
   run: artistEdit,
