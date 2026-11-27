@@ -57,6 +57,13 @@ async function captureTrack(track: ITunesTrack): Promise<WarningResult<Song>> {
   const addResult = await post_librarySongs(data, true);
 
   if (!addResult.success) {
+    if (addResult.error.startsWith("Track number already exists in disc")) {
+      return {
+        state: WarningState.Warning,
+        message: addResult.error,
+      };
+    }
+
     return {
       state: WarningState.Failure,
       error: addResult.error,
