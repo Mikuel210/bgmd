@@ -1,6 +1,6 @@
 import type { Argument, Flag } from "onectl";
 import { type Entity } from "../../core/library";
-import { post_playback, get_playback, delete_playback } from "../connection";
+import { delete_playback, get_playback, post_playback } from "../connection";
 import { logStatus } from "../formatter";
 
 export async function play(args: Argument[], flags: Flag[]): Promise<number> {
@@ -21,8 +21,7 @@ export async function play(args: Argument[], flags: Flag[]): Promise<number> {
     return 1;
   }
 
-  logStatus(result.value);
-  return 0;
+  return await logStatus(result.value);
 }
 
 export async function skip(args: Argument[], flags: Flag[]): Promise<number> {
@@ -33,8 +32,7 @@ export async function skip(args: Argument[], flags: Flag[]): Promise<number> {
     return 1;
   }
 
-  logStatus(result.value, false);
-  return 0;
+  return await logStatus(result.value, false);
 }
 
 export async function pause(args: Argument[], flags: Flag[]): Promise<number> {
@@ -45,8 +43,7 @@ export async function pause(args: Argument[], flags: Flag[]): Promise<number> {
     return 1;
   }
 
-  logStatus(result.value, false);
-  return 0;
+  return await logStatus(result.value, false);
 }
 
 export async function resume(args: Argument[], flags: Flag[]): Promise<number> {
@@ -57,8 +54,7 @@ export async function resume(args: Argument[], flags: Flag[]): Promise<number> {
     return 1;
   }
 
-  logStatus(result.value, false);
-  return 0;
+  return await logStatus(result.value, false);
 }
 
 export async function stop(args: Argument[], flags: Flag[]): Promise<number> {
@@ -69,8 +65,7 @@ export async function stop(args: Argument[], flags: Flag[]): Promise<number> {
     return 1;
   }
 
-  logStatus(result.value);
-  return 0;
+  return await logStatus(result.value);
 }
 
 export async function status(): Promise<number> {
@@ -81,6 +76,5 @@ export async function status(): Promise<number> {
     return 1;
   }
 
-  logStatus(result.value);
-  return 0;
+  return await logStatus(result.value);
 }

@@ -9,9 +9,8 @@ import type {
   Status,
 } from "../core/library";
 
-import type { Result } from "../core/task";
-import { fetchResult } from "onectl";
-import { PORT } from "../core/config";
+import { fetchResult, type Result } from "onectl";
+import { type Config, PORT } from "../core/config";
 
 const DAEMON_URL = `http://127.0.0.1:${PORT}/`;
 
@@ -120,6 +119,19 @@ export async function delete_libraryArtists(data: ArtistData): Promise<Result<Ar
   return fetchResult(DAEMON_URL + "library/artists", {
     method: "DELETE",
     body: JSON.stringify(data),
+    headers: { "Content-type": "application/json" },
+  });
+}
+
+// Config
+export async function get_config(): Promise<Result<Config>> {
+  return await fetchResult(DAEMON_URL + "config");
+}
+
+export async function put_config(config: Config): Promise<Result<Config>> {
+  return await fetchResult(DAEMON_URL + "config", {
+    method: "PUT",
+    body: JSON.stringify(config),
     headers: { "Content-type": "application/json" },
   });
 }

@@ -1,28 +1,38 @@
 import { styleText } from "node:util";
-import { MAX_QUEUE_ITEMS } from "../core/config";
 import type { Album, Artist, Song, Status } from "../core/library";
+import { get_config } from "./connection";
 
 export const DARK_TEAL = "#80CBC4";
 export const DARK_GREY = "#9E9E9E";
 export const LIGHT_GREY = "#BDBDBD";
 
-export function logStatus(status: Status, showQueue: boolean = true): void {
+export async function logStatus(status: Status, showQueue: boolean = true): Promise<number> {
   if (!status.playing) {
     console.log("Nothing playing");
-    return;
+    return 0;
   }
 
   console.log(`${status.paused ? "Paused" : "Now playing"}: ${stringifySong(status.song)}`);
-  if (status.queue.length == 0 || !showQueue) return;
+  if (status.queue.length == 0 || !showQueue) return 0;
 
+  // Get max queue items
+  const configResult = await get_config();
+
+  if (!configResult.success) {
+    console.error(configResult.error);
+    return 1;
+  }
+
+  const statusQueueItems = configResult.value.statusQueueItems;
   console.log("\nQueue:");
 
-  for (let i = 0; i < Math.min(status.queue.length, MAX_QUEUE_ITEMS); i++) {
+  for (let i = 0; i < Math.min(status.queue.length, statusQueueItems); i++) {
     const song = status.queue[i]!;
     console.log(`  [${i + 1}] ${song.trackNumber}. ${stringifySong(song)}`);
   }
 
-  if (status.queue.length > MAX_QUEUE_ITEMS) console.log("  (...)");
+  if (status.queue.length > statusQueueItems) console.log("  (...)");
+  return 0;
 }
 
 export function logTracksResult(successes: number, failures: number, warnings: number) {

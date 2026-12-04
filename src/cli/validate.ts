@@ -5,9 +5,8 @@ import {
   get_librarySongsId,
 } from "./connection";
 
-import { fuzzySearch, promptOptions } from "onectl";
+import { fuzzySearch, promptOptions, type Result } from "onectl";
 import { type Album, type Artist, type Entity, type Song } from "../core/library";
-import type { Result } from "../core/task";
 import { stringifyAlbum, stringifyArtist, stringifySong } from "./formatter";
 
 const HTTP_PREFIXES = ["https://www.", "https://", "http://www.", "http://"];

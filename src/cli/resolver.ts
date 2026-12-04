@@ -1,7 +1,6 @@
-import { createSpinner, reserveLines } from "onectl";
+import { createSpinner, forEachConcurrent, reserveLines, type Result } from "onectl";
 import { fetchResult } from "onectl";
-import { CONCURRENT_TASKS } from "../core/config";
-import { forEachConcurrent, type Result } from "../core/task";
+import { get_config } from "./connection";
 
 const SEARCH_LIMIT = 5;
 
@@ -202,7 +201,11 @@ export async function tracksFromArtist(artist: ITunesArtist): Promise<Result<ITu
   const tracks: ITunesTrack[] = [];
 
   // Fetch tracks
-  reserveLines(Math.min(CONCURRENT_TASKS, albums.length));
+  const configResult = await get_config();
+  if (!configResult.success) return configResult;
+
+  const concurrentTasks = configResult.value.concurrentTasks;
+  reserveLines(Math.min(concurrentTasks, albums.length));
 
   await forEachConcurrent(albums, async (album, index) => {
     const spinner = createSpinner(`Fetching tracks from album: ${album.name}`, index);
@@ -217,7 +220,7 @@ export async function tracksFromArtist(artist: ITunesArtist): Promise<Result<ITu
     tracks.push(...albumTracks);
 
     spinner.succeed(`Fetched tracks from album: ${album.name}`);
-  });
+  }, concurrentTasks);
 
   return {
     success: true,

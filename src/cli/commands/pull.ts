@@ -1,9 +1,7 @@
 import type { Argument, Flag } from "onectl";
-import { createSpinner, reserveLines } from "onectl";
-import { CONCURRENT_DOWNLOADS } from "../../core/config";
-import type { Album, AlbumData, ArtistData, Song, SongData } from "../../core/library";
-import { forEachConcurrent } from "../../core/task";
-import { get_librarySongs, put_librarySongs } from "../connection";
+import { createSpinner, forEachConcurrent, reserveLines } from "onectl";
+import type { Album, ArtistData, Song, SongData } from "../../core/library";
+import { get_config, get_librarySongs, put_librarySongs } from "../connection";
 import { downloadSong } from "../downloader";
 import { logTracksResult } from "../formatter";
 import { stringifySong } from "../formatter";
@@ -31,7 +29,16 @@ export async function pull(args: Argument[], flags: Flag[]): Promise<number> {
   const toPull = songsResult.value.filter((e) => e.youtubeSource && !e.localSource && resolveSongPull(e));
 
   // Download songs
-  reserveLines(Math.min(CONCURRENT_DOWNLOADS, toPull.length));
+  const configResult = await get_config();
+
+  if (!configResult.success) {
+    console.error(configResult.error);
+    return 1;
+  }
+
+  const concurrentDownloads = configResult.value.concurrentDownloads;
+  reserveLines(Math.min(concurrentDownloads, toPull.length));
+
   let successes = 0;
   let failures = 0;
 
@@ -62,7 +69,7 @@ export async function pull(args: Argument[], flags: Flag[]): Promise<number> {
       spinner.succeed(`Song downloaded: ${songString}`);
       successes++;
     },
-    CONCURRENT_DOWNLOADS,
+    concurrentDownloads,
   );
 
   logTracksResult(successes, failures, 0);

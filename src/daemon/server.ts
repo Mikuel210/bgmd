@@ -34,9 +34,10 @@ import {
   stop,
 } from "./player";
 
+import type { Result } from "onectl";
 import z from "zod";
-import { PORT } from "../core/config";
-import type { Result } from "../core/task";
+import { ConfigSchema, PORT } from "../core/config";
+import { getConfig, setConfig } from "./config";
 
 export function serve(): void {
   const server = Bun.serve({
@@ -319,6 +320,40 @@ export function serve(): void {
           }
 
           return Response.json(deleteResult.value, { status: 200 });
+        },
+      },
+      "/config": {
+        GET: async () => {
+          const result = await getConfig();
+
+          if (!result.success) {
+            return Response.json({ error: result.error }, { status: 500 });
+          }
+
+          return Response.json(result.value, { status: 200 });
+        },
+
+        PUT: async (request) => {
+          const body = (await request.json()) as Record<string, any>;
+          const configResult = ConfigSchema.safeParse(body);
+
+          if (!configResult.success) {
+            return Response.json(
+              { error: "Invalid config", issues: z.prettifyError(configResult.error!) },
+              { status: 400 },
+            );
+          }
+
+          const config = configResult.data;
+
+          // Update config
+          const setResult = await setConfig(config);
+
+          if (!setResult.success) {
+            return Response.json({ error: setResult.error }, { status: 500 });
+          }
+
+          return Response.json(setResult.value, { status: 200 });
         },
       },
     },

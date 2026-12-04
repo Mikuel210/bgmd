@@ -1,6 +1,6 @@
-import type { Entity, Song, Status } from "../core/library";
-import type { Result } from "../core/task";
 import { sleep, type Socket } from "bun";
+import type { Result } from "onectl";
+import type { Entity, Song, Status } from "../core/library";
 const Player = require("mpris-service");
 
 let status: Status = { playing: false };
@@ -17,7 +17,7 @@ const player = Player({
   supportedInterfaces: ["player"],
 });
 
-player.getPosition = function () {
+player.getPosition = function() {
   if (!status.playing) return 0;
 
   if (status.paused) {
@@ -244,7 +244,7 @@ player.on("pause", pause);
 player.on("play", resume);
 player.on("playpause", resume);
 
-player.on("position", function (us: { trackId: string; position: number }) {
+player.on("position", function(us: { trackId: string; position: number }) {
   send(["seek", us.position / 1_000_000, "absolute"]);
   playTime = Date.now() - us.position / 1000;
 });
