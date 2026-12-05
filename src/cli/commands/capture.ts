@@ -9,12 +9,11 @@ import {
   tracksFromArtist,
 } from "../resolver";
 
-import type { Argument, Flag } from "onectl";
-import { createSpinner, promptOptions, reserveLines } from "onectl";
-import { CONCURRENT_TASKS } from "../../core/config";
+import type { Argument, Flag, Result } from "onectl";
+import { createSpinner, forEachConcurrent, promptOptions, reserveLines } from "onectl";
 import { type Song, type SongData, SongState } from "../../core/library";
-import { forEachConcurrent, type Result, type WarningResult, WarningState } from "../../core/task";
-import { post_librarySongs, post_librarySongsValidate } from "../connection";
+import { type WarningResult, WarningState } from "../../core/task";
+import { get_config, post_librarySongs, post_librarySongsValidate } from "../connection";
 import { sourceFromTrack } from "../downloader";
 import { logTracksResult, stringifySong } from "../formatter";
 
@@ -110,7 +109,16 @@ async function capture<T extends { name: string }>(
   const tracks = tracksResult.value;
 
   // Capture songs
-  reserveLines(Math.min(CONCURRENT_TASKS, tracks.length));
+  const configResult = await get_config();
+
+  if (!configResult.success) {
+    console.error(configResult.error);
+    return 1;
+  }
+
+  const concurrentTasks = configResult.value.concurrentTasks;
+  reserveLines(Math.min(concurrentTasks, tracks.length));
+
   let results: WarningResult<Song>[] = [];
 
   await forEachConcurrent(tracks, async (track, index) => {
@@ -131,7 +139,7 @@ async function capture<T extends { name: string }>(
         spinner.fail(`${captureResult.error}: ${track.name}`);
         break;
     }
-  });
+  }, concurrentTasks);
 
   logTracksResult(
     results.filter((e) => e.state == WarningState.Success).length,

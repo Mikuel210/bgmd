@@ -1,8 +1,8 @@
 import Fuse from "fuse.js";
 import path from "node:path";
-import { MUSIC_PATH } from "../core/config";
+import type { Result } from "onectl";
 import type { Song } from "../core/library";
-import type { Result } from "../core/task";
+import { get_config } from "./connection";
 import type { ITunesTrack } from "./resolver";
 
 // Sanitize filenames
@@ -163,8 +163,13 @@ export async function downloadSong(song: Song): Promise<Result<string>> {
     };
   }
 
+  const configResult = await get_config();
+  if (!configResult.success) return configResult;
+
+  const musicPath = configResult.value.musicPath;
+
   const outputPath = path.join(
-    MUSIC_PATH,
+    musicPath,
     sanitize(song.artist),
     sanitize(song.album),
     `${song.trackNumber}. ${sanitize(song.name)}`,

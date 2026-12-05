@@ -10,9 +10,8 @@ import {
 } from "../core/library";
 
 import path from "node:path";
-import { createStore } from "onectl";
+import { createStore, type Result } from "onectl";
 import { HOME_PATH } from "../core/config";
-import type { Result } from "../core/task";
 
 const LIBRARY_FILENAME = "library.json";
 const store = createStore(path.join(HOME_PATH, ".config/bgmd"));

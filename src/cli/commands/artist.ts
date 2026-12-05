@@ -20,6 +20,12 @@ export async function artistList(args: Argument[], flags: Flag[]): Promise<numbe
 
 export async function artistShow(args: Argument[], flags: Flag[]): Promise<number> {
   const artist = args[0]!.value as Artist;
+  const pullResult = await resolveArtistPull(artist);
+
+  if (!pullResult.success) {
+    console.error(pullResult.error);
+    return 1;
+  }
 
   logObject({
     name: artist.name,
@@ -27,7 +33,7 @@ export async function artistShow(args: Argument[], flags: Flag[]): Promise<numbe
     songs: artist.albums
       .map((e) => e.songs.length)
       .reduce((previous, current) => previous + current),
-    pull: formatPull(artist.pull, resolveArtistPull(artist)),
+    pull: formatPull(artist.pull, pullResult.value),
   });
 
   console.log("\nAlbums:");

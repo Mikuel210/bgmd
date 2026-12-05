@@ -1,7 +1,10 @@
 import {
+  type Album,
   AlbumDataSchema,
+  type Artist,
   ArtistDataSchema,
   type PlaybackRequest,
+  type Song,
   SongDataSchema,
   SongSchema,
   type Status,
@@ -34,9 +37,17 @@ import {
   stop,
 } from "./player";
 
+import type { Result } from "onectl";
 import z from "zod";
-import { PORT } from "../core/config";
-import type { Result } from "../core/task";
+import { type Config, ConfigSchema, PORT } from "../core/config";
+import { getConfig, setConfig } from "./config";
+
+// Cache
+type Cache<T> = { valid: false } | { valid: true; value: T; full: boolean };
+let songsCache: Cache<Record<string, Song>> = { valid: false };
+let albumsCache: Cache<Album[]> = { valid: false };
+let artistsCache: Cache<Artist[]> = { valid: false };
+let configCache: Cache<Config> = { valid: false };
 
 export function serve(): void {
   const server = Bun.serve({
@@ -96,13 +107,21 @@ export function serve(): void {
       },
       "/library/songs": {
         GET: async () => {
-          const result = await getSongs();
+          if (!songsCache.valid || !songsCache.full) {
+            const result = await getSongs();
 
-          if (!result.success) {
-            return Response.json({ error: result.error }, { status: 500 });
+            if (!result.success) {
+              return Response.json({ error: result.error }, { status: 500 });
+            }
+
+            songsCache = { valid: true, value: {}, full: true };
+
+            for (const song of result.value) {
+              songsCache.value[song.id] = song;
+            }
           }
 
-          return Response.json(result.value, { status: 200 });
+          return Response.json(Object.values(songsCache.value), { status: 200 });
         },
 
         POST: async (request) => {
@@ -126,6 +145,12 @@ export function serve(): void {
             return Response.json({ error: addResult.error }, { status: 500 });
           }
 
+          if (songsCache.valid) {
+            songsCache.value[addResult.value.id] = addResult.value;
+          }
+
+          albumsCache = { valid: false };
+          artistsCache = { valid: false };
           return Response.json(addResult.value, { status: 201 });
         },
 
@@ -149,16 +174,33 @@ export function serve(): void {
             return Response.json({ error: editResult.error }, { status: 500 });
           }
 
+          if (songsCache.valid) {
+            songsCache.value[song.id] = song;
+          }
+
+          albumsCache = { valid: false };
+          artistsCache = { valid: false };
           return Response.json(editResult.value, { status: 200 });
         },
       },
       "/library/songs/:id": {
         GET: async (request) => {
           const id = request.params.id;
+
+          if (songsCache.valid && id in songsCache.value) {
+            return Response.json(songsCache.value[id], { status: 200 });
+          }
+
           const result = await getSong(id);
 
           if (!result.success) {
             return Response.json({ error: result.error }, { status: 500 });
+          }
+
+          if (songsCache.valid) {
+            songsCache.value[id] = result.value;
+          } else {
+            songsCache = { valid: true, value: { id: result.value }, full: false };
           }
 
           return Response.json(result.value, { status: 200 });
@@ -172,6 +214,12 @@ export function serve(): void {
             return Response.json({ error: result.error }, { status: 500 });
           }
 
+          if (songsCache.valid) {
+            delete songsCache.value[id];
+          }
+
+          albumsCache = { valid: false };
+          artistsCache = { valid: false };
           return Response.json(result.value, { status: 200 });
         },
       },
@@ -201,13 +249,17 @@ export function serve(): void {
       },
       "/library/albums": {
         GET: async () => {
-          const result = await getAlbums();
+          if (!albumsCache.valid || !albumsCache.full) {
+            const result = await getAlbums();
 
-          if (!result.success) {
-            return Response.json({ error: result.error }, { status: 500 });
+            if (!result.success) {
+              return Response.json({ error: result.error }, { status: 500 });
+            }
+
+            albumsCache = { valid: true, value: result.value, full: true };
           }
 
-          return Response.json(result.value, { status: 200 });
+          return Response.json(albumsCache.value, { status: 200 });
         },
 
         PUT: async (request) => {
@@ -236,6 +288,9 @@ export function serve(): void {
             return Response.json({ error: editResult.error }, { status: 500 });
           }
 
+          songsCache = { valid: false };
+          albumsCache = { valid: false };
+          artistsCache = { valid: false };
           return Response.json(editResult.value, { status: 200 });
         },
 
@@ -257,18 +312,25 @@ export function serve(): void {
             return Response.json({ error: deleteResult.error }, { status: 500 });
           }
 
+          songsCache = { valid: false };
+          albumsCache = { valid: false };
+          artistsCache = { valid: false };
           return Response.json(deleteResult.value, { status: 200 });
         },
       },
       "/library/artists": {
         GET: async () => {
-          const result = await getArtists();
+          if (!artistsCache.valid || !artistsCache.full) {
+            const result = await getArtists();
 
-          if (!result.success) {
-            return Response.json({ error: result.error }, { status: 500 });
+            if (!result.success) {
+              return Response.json({ error: result.error }, { status: 500 });
+            }
+
+            artistsCache = { valid: true, value: result.value, full: true };
           }
 
-          return Response.json(result.value, { status: 200 });
+          return Response.json(artistsCache.value, { status: 200 });
         },
 
         PUT: async (request) => {
@@ -297,6 +359,9 @@ export function serve(): void {
             return Response.json({ error: editResult.error }, { status: 500 });
           }
 
+          songsCache = { valid: false };
+          albumsCache = { valid: false };
+          artistsCache = { valid: false };
           return Response.json(editResult.value, { status: 200 });
         },
 
@@ -318,7 +383,49 @@ export function serve(): void {
             return Response.json({ error: deleteResult.error }, { status: 500 });
           }
 
+          songsCache = { valid: false };
+          albumsCache = { valid: false };
+          artistsCache = { valid: false };
           return Response.json(deleteResult.value, { status: 200 });
+        },
+      },
+      "/config": {
+        GET: async () => {
+          if (!configCache.valid || !configCache.full) {
+            const result = await getConfig();
+
+            if (!result.success) {
+              return Response.json({ error: result.error }, { status: 500 });
+            }
+
+            configCache = { valid: true, value: result.value, full: true };
+          }
+
+          return Response.json(configCache.value, { status: 200 });
+        },
+
+        PUT: async (request) => {
+          const body = (await request.json()) as Record<string, any>;
+          const configResult = ConfigSchema.safeParse(body);
+
+          if (!configResult.success) {
+            return Response.json(
+              { error: "Invalid config", issues: z.prettifyError(configResult.error!) },
+              { status: 400 },
+            );
+          }
+
+          const config = configResult.data;
+
+          // Update config
+          const setResult = await setConfig(config);
+
+          if (!setResult.success) {
+            return Response.json({ error: setResult.error }, { status: 500 });
+          }
+
+          configCache = { valid: true, value: setResult.value, full: true };
+          return Response.json(setResult.value, { status: 200 });
         },
       },
     },

@@ -108,7 +108,7 @@
 
     "object-keys": ["object-keys@1.1.1", "", {}, "sha512-NuAESUOUMrlIXOfHKzD6bpPu3tYt3xvjNdRIQ+FeT0lNb4K8WR70CaDxhuNguS2XG+GjkyMwOzsN5ZktImfhLA=="],
 
-    "onectl": ["onectl@github:Mikuel210/onectl#9c0b3fa", { "dependencies": { "fuse.js": "^7.5.0", "unicode-animations": "^1.0.3", "zod": "^4.4.3" } }, "Mikuel210-onectl-9c0b3fa", "sha512-5wKbBOKTLHjWRs/ahtBJbAxX+nuDzs3KHBAp0n0WtIVW6SKqCdqHStjOJp37exqF5SZDbn+QIuqmdokFzmjn9w=="],
+    "onectl": ["onectl@github:Mikuel210/onectl#eea8382", { "dependencies": { "fuse.js": "^7.5.0", "unicode-animations": "^1.0.3", "zod": "^4.4.3" } }, "Mikuel210-onectl-eea8382", "sha512-NhUdTwe2Ita6AUlycD796DTMQfbdUuzO8kPy2o2jYpM6Hm9v3hVGXNglxomUdYjdmA575AuAMQCWxIqVK8hMdA=="],
 
     "pause-stream": ["pause-stream@0.0.11", "", { "dependencies": { "through": "~2.3" } }, "sha512-e3FBlXLmN/D1S+zHzanP4E/4Z60oFAa3O051qt1pxa7DEJWKAyil6upYVXCWadEnuoqa4Pkc9oUx9zsxYeRv8A=="],
 

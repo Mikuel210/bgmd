@@ -5,9 +5,8 @@ import {
   get_librarySongsId,
 } from "./connection";
 
-import { fuzzySearch, promptOptions } from "onectl";
+import { fuzzySearch, promptOptions, type Result } from "onectl";
 import { type Album, type Artist, type Entity, type Song } from "../core/library";
-import type { Result } from "../core/task";
 import { stringifyAlbum, stringifyArtist, stringifySong } from "./formatter";
 
 const HTTP_PREFIXES = ["https://www.", "https://", "http://www.", "http://"];
@@ -21,16 +20,18 @@ type EntitySearch = Entity & {
 };
 
 export async function validateEntity(input: string): Promise<Result<Entity>> {
-  const songResult = await get_librarySongsId(input);
+  if (input.length == 8) {
+    const songResult = await get_librarySongsId(input);
 
-  if (songResult.success) {
-    return {
-      success: true,
-      value: {
-        type: "song",
-        value: songResult.value,
-      },
-    };
+    if (songResult.success) {
+      return {
+        success: true,
+        value: {
+          type: "song",
+          value: songResult.value,
+        },
+      };
+    }
   }
 
   // Fetch all entities
@@ -133,8 +134,10 @@ export async function validateOptionalBoolean(input: string): Promise<Result<boo
 
 // Songs
 export async function validateSong(input: string): Promise<Result<Song>> {
-  const songResult = await get_librarySongsId(input);
-  if (songResult.success) return songResult;
+  if (input.length == 8) {
+    const songResult = await get_librarySongsId(input);
+    if (songResult.success) return songResult;
+  }
 
   // Search for query
   const songsResult = await get_librarySongs();

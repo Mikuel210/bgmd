@@ -21,12 +21,18 @@ export async function albumList(args: Argument[], flags: Flag[]): Promise<number
 
 export async function albumShow(args: Argument[], flags: Flag[]): Promise<number> {
   const album = args[0]!.value as Album;
+  const pullResult = await resolveAlbumPull(album);
+
+  if (!pullResult.success) {
+    console.error(pullResult.error);
+    return 1;
+  }
 
   logObject({
     name: album.name,
     artist: album.artist,
     tracks: album.songs.length,
-    pull: formatPull(album.pull, resolveAlbumPull(album)),
+    pull: formatPull(album.pull, pullResult.value),
   });
 
   console.log("\nTracks:");

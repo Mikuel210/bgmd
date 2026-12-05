@@ -1,23 +1,55 @@
-import type { Argument, Flag } from "onectl";
-import { createSpinner, reserveLines } from "onectl";
-import { CONCURRENT_DOWNLOADS } from "../../core/config";
-import type { Album, AlbumData, ArtistData, Song, SongData } from "../../core/library";
-import { forEachConcurrent } from "../../core/task";
-import { get_librarySongs, put_librarySongs } from "../connection";
+import type { Argument, Flag, Result } from "onectl";
+import { createSpinner, forEachConcurrent, reserveLines } from "onectl";
+import type { Album, ArtistData, Song, SongData } from "../../core/library";
+import { get_config, get_librarySongs, put_librarySongs } from "../connection";
 import { downloadSong } from "../downloader";
 import { logTracksResult } from "../formatter";
 import { stringifySong } from "../formatter";
 
-export function resolveArtistPull(data: ArtistData): boolean {
-  return data.pull ?? true; // TODO: Config
+let cachedDefaultPull: boolean | undefined;
+
+export async function resolveDefaultPull(): Promise<Result<boolean>> {
+  if (cachedDefaultPull === undefined) {
+    const configResult = await get_config();
+    if (!configResult.success) return configResult;
+
+    cachedDefaultPull = configResult.value.defaultPull;
+  }
+
+  return {
+    success: true,
+    value: cachedDefaultPull,
+  };
 }
 
-export function resolveAlbumPull(album: Album): boolean {
-  return album.pull ?? album.songs[0]?.artistPull ?? true;
+export async function resolveArtistPull(data: ArtistData): Promise<Result<boolean>> {
+  const result = await resolveDefaultPull();
+  if (!result.success) return result;
+
+  return {
+    success: true,
+    value: data.pull ?? result.value,
+  };
 }
 
-export function resolveSongPull(data: SongData): boolean {
-  return data.pull ?? data.albumPull ?? data.artistPull ?? true;
+export async function resolveAlbumPull(album: Album): Promise<Result<boolean>> {
+  const result = await resolveDefaultPull();
+  if (!result.success) return result;
+
+  return {
+    success: true,
+    value: album.pull ?? album.songs[0]?.artistPull ?? result.value,
+  };
+}
+
+export async function resolveSongPull(data: SongData): Promise<Result<boolean>> {
+  const result = await resolveDefaultPull();
+  if (!result.success) return result;
+
+  return {
+    success: true,
+    value: data.pull ?? data.albumPull ?? data.artistPull ?? result.value,
+  };
 }
 
 export async function pull(args: Argument[], flags: Flag[]): Promise<number> {
@@ -28,10 +60,26 @@ export async function pull(args: Argument[], flags: Flag[]): Promise<number> {
     return 1;
   }
 
-  const toPull = songsResult.value.filter((e) => e.youtubeSource && !e.localSource && resolveSongPull(e));
+  // Get songs to pull
+  const configResult = await get_config();
+
+  if (!configResult.success) {
+    console.error(configResult.error);
+    return 1;
+  }
+
+  const concurrentDownloads = configResult.value.concurrentDownloads;
+  const defaultPull = configResult.value.defaultPull;
+
+  const toPull = songsResult.value.filter(
+    (song) =>
+      song.youtubeSource
+      && !song.localSource
+      && (song.pull ?? song.albumPull ?? song.artistPull ?? defaultPull),
+  );
 
   // Download songs
-  reserveLines(Math.min(CONCURRENT_DOWNLOADS, toPull.length));
+  reserveLines(Math.min(concurrentDownloads, toPull.length));
   let successes = 0;
   let failures = 0;
 
@@ -62,7 +110,7 @@ export async function pull(args: Argument[], flags: Flag[]): Promise<number> {
       spinner.succeed(`Song downloaded: ${songString}`);
       successes++;
     },
-    CONCURRENT_DOWNLOADS,
+    concurrentDownloads,
   );
 
   logTracksResult(successes, failures, 0);

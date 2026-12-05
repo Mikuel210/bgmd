@@ -78,6 +78,12 @@ export async function songAdd(args: Argument[], flags: Flag[]): Promise<number> 
 
 export async function songShow(args: Argument[], flags: Flag[]): Promise<number> {
   const song = args[0]!.value as Song;
+  const pullResult = await resolveSongPull(song);
+
+  if (!pullResult.success) {
+    console.error(pullResult.error);
+    return 1;
+  }
 
   logObject({
     id: song.id,
@@ -86,7 +92,7 @@ export async function songShow(args: Argument[], flags: Flag[]): Promise<number>
     duration: formatMs(song.durationMs),
     "disc number": song.discNumber,
     "track number": song.trackNumber,
-    "pull": formatPull(song.pull, resolveSongPull(song)),
+    "pull": formatPull(song.pull, pullResult.value),
     "youtube source": song.youtubeSource ?? "(not set)",
     "local source": song.localSource ?? "(not set)",
   });
