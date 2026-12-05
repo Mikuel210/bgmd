@@ -40,14 +40,14 @@ import {
 import type { Result } from "onectl";
 import z from "zod";
 import { type Config, ConfigSchema, PORT } from "../core/config";
-import { getConfig, setConfig } from "./config";
+import { getConfig, getConfigKey, setConfig, setConfigKey } from "./config";
 
 // Cache
 type Cache<T> = { valid: false } | { valid: true; value: T; full: boolean };
 let songsCache: Cache<Record<string, Song>> = { valid: false };
 let albumsCache: Cache<Album[]> = { valid: false };
 let artistsCache: Cache<Artist[]> = { valid: false };
-let configCache: Cache<Config> = { valid: false };
+let configCache: Cache<Record<string, unknown>> = { valid: false };
 
 export function serve(): void {
   const server = Bun.serve({
@@ -403,29 +403,36 @@ export function serve(): void {
 
           return Response.json(configCache.value, { status: 200 });
         },
+      },
+      "/config/:key": {
+        GET: async (request) => {
+          const key = request.params.key;
+          const result = await getConfigKey(key);
+
+          if (!result.success) {
+            return Response.json({ error: result.error }, { status: 400 });
+          }
+
+          if (configCache.valid && !configCache.full) {
+            configCache.value[key] = result.value;
+          } else if (!configCache.valid) {
+            configCache = { valid: true, value: { [key]: result.value }, full: false };
+          }
+
+          return Response.json(result.value, { status: 200 });
+        },
 
         PUT: async (request) => {
-          const body = (await request.json()) as Record<string, any>;
-          const configResult = ConfigSchema.safeParse(body);
+          const key = request.params.key;
+          const value = (await request.json()) as unknown;
+          const result = await setConfigKey(key, value);
 
-          if (!configResult.success) {
-            return Response.json(
-              { error: "Invalid config", issues: z.prettifyError(configResult.error!) },
-              { status: 400 },
-            );
+          if (!result.success) {
+            return Response.json({ error: result.error }, { status: 400 });
           }
 
-          const config = configResult.data;
-
-          // Update config
-          const setResult = await setConfig(config);
-
-          if (!setResult.success) {
-            return Response.json({ error: setResult.error }, { status: 500 });
-          }
-
-          configCache = { valid: true, value: setResult.value, full: true };
-          return Response.json(setResult.value, { status: 200 });
+          configCache = { valid: true, value: result.value, full: true };
+          return Response.json(result.value, { status: 200 });
         },
       },
     },

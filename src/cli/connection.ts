@@ -128,10 +128,14 @@ export async function get_config(): Promise<Result<Config>> {
   return await fetchResult(DAEMON_URL + "config");
 }
 
-export async function put_config(config: Config): Promise<Result<Config>> {
-  return await fetchResult(DAEMON_URL + "config", {
+export async function get_configKey(key: string): Promise<Result<unknown>> {
+  return await fetchResult(DAEMON_URL + `config/${key}`);
+}
+
+export async function put_configKey(key: string, value: unknown): Promise<Result<Config>> {
+  return await fetchResult(DAEMON_URL + `config/${key}`, {
     method: "PUT",
-    body: JSON.stringify(config),
+    body: JSON.stringify(value),
     headers: { "Content-type": "application/json" },
   });
 }

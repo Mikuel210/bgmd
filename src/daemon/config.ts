@@ -1,5 +1,6 @@
 import path from "node:path";
 import { createStore, type Result } from "onectl";
+import { unknown } from "zod/v3";
 import { type Config, ConfigSchema, HOME_PATH } from "../core/config";
 
 const CONFIG_FILENAME = "config.json";
@@ -58,6 +59,53 @@ export function setConfig(newConfig: Config): Promise<Result<Config>> {
     return {
       success: true,
       value: oldConfig,
+    };
+  });
+}
+
+export function getConfigKey(key: string): Promise<Result<unknown>> {
+  return withConfig(async (config): Promise<Result<unknown>> => {
+    const keyResult = ConfigSchema.keyof().safeParse(key);
+
+    if (!keyResult.success) {
+      return {
+        success: false,
+        error: "Configuration key not found",
+      };
+    }
+
+    return {
+      success: true,
+      value: config[key],
+    };
+  });
+}
+
+export function setConfigKey(key: string, value: unknown): Promise<Result<Config>> {
+  return withConfig(async (config): Promise<Result<Config>> => {
+    const keyResult = ConfigSchema.keyof().safeParse(key);
+
+    if (!keyResult.success) {
+      return {
+        success: false,
+        error: "Configuration key not found",
+      };
+    }
+
+    const valueResult = ConfigSchema.shape[key].safeParse(value);
+
+    if (!valueResult.success) {
+      return {
+        success: false,
+        error: "Invalid value type",
+      };
+    }
+
+    config[key] = value;
+
+    return {
+      success: true,
+      value: config,
     };
   });
 }

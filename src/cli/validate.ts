@@ -5,7 +5,8 @@ import {
   get_librarySongsId,
 } from "./connection";
 
-import { fuzzySearch, promptOptions, type Result } from "onectl";
+import { statSync } from "node:fs";
+import { fuzzySearch, promptOptions, type Result, validatePositiveInteger } from "onectl";
 import { type Album, type Artist, type Entity, type Song } from "../core/library";
 import { stringifyAlbum, stringifyArtist, stringifySong } from "./formatter";
 
@@ -106,6 +107,27 @@ export async function validateEntity(input: string): Promise<Result<Entity>> {
   };
 }
 
+export async function validateBoolean(input: string): Promise<Result<boolean>> {
+  input = input.trim().toLowerCase();
+
+  if (input == "true" || input == "t") {
+    return {
+      success: true,
+      value: true,
+    };
+  } else if (input == "false" || input == "f") {
+    return {
+      success: true,
+      value: false,
+    };
+  } else {
+    return {
+      success: false,
+      error: "Value must be true, false or inherit",
+    };
+  }
+}
+
 export async function validateOptionalBoolean(input: string): Promise<Result<boolean | undefined>> {
   input = input.trim().toLowerCase();
 
@@ -132,6 +154,50 @@ export async function validateOptionalBoolean(input: string): Promise<Result<boo
   }
 }
 
+export async function validateDirectory(input: string): Promise<Result<boolean>> {
+  return {
+    success: true,
+    value: statSync(input, { throwIfNoEntry: false })?.isDirectory() ?? false,
+  };
+}
+
+export async function validateIntegerGte0(input: string): Promise<Result<number>> {
+  if (input.trim() === "") {
+    return {
+      success: false,
+      error: "Value can't be empty",
+    };
+  }
+
+  const number = Number(input);
+
+  if (Number.isNaN(number)) {
+    return {
+      success: false,
+      error: "Value must be a number",
+    };
+  }
+
+  if (!Number.isInteger(number)) {
+    return {
+      success: false,
+      error: "Value must be an integer",
+    };
+  }
+
+  if (number < 0) {
+    return {
+      success: false,
+      error: "Value must be greater or equals to 0",
+    };
+  }
+
+  return {
+    success: true,
+    value: number,
+  };
+}
+
 // Songs
 export async function validateSong(input: string): Promise<Result<Song>> {
   if (input.length == 8) {
@@ -150,9 +216,7 @@ export async function validateSong(input: string): Promise<Result<Song>> {
   }
 
   const searchOptions = fuzzySearch(songsResult.value, ["name", "album", "artist"], input, 5);
-
   const matchResult = await promptOptions(searchOptions, input, stringifySong, "a", "song");
-
   if (!matchResult.success) return matchResult;
 
   return {
@@ -275,4 +339,42 @@ export async function validateArtist(input: string): Promise<Result<Artist>> {
     success: true,
     value: matchResult.value,
   };
+}
+
+// Config
+const CONFIG_VALIDATORS: Record<string, (input: string) => Promise<Result<unknown>>> = {
+  musicPath: validateDirectory,
+  concurrentDownloads: validatePositiveInteger,
+  concurrentTasks: validatePositiveInteger,
+  defaultPull: validateBoolean,
+  statusQueueItems: validateIntegerGte0,
+};
+
+let lastConfigKey: string | undefined;
+
+export async function validateConfigKey(input: string): Promise<Result<string>> {
+  lastConfigKey = Object.keys(CONFIG_VALIDATORS).find(e => e.toLowerCase() == input.toLowerCase());
+
+  if (lastConfigKey) {
+    return {
+      success: true,
+      value: lastConfigKey,
+    };
+  }
+
+  return {
+    success: false,
+    error: "Value must be a valid configuration key",
+  };
+}
+
+export async function validateConfigValue(input: string): Promise<Result<unknown>> {
+  if (lastConfigKey === undefined) {
+    return {
+      success: false,
+      error: "No configuration key found",
+    };
+  }
+
+  return CONFIG_VALIDATORS[lastConfigKey]!(input);
 }

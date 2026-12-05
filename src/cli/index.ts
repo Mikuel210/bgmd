@@ -1,6 +1,8 @@
 import {
   validateAlbum,
   validateArtist,
+  validateConfigKey,
+  validateConfigValue,
   validateEntity,
   validateLocalSource,
   validateOptionalBoolean,
@@ -19,6 +21,7 @@ import {
 import { albumEdit, albumList, albumRemove, albumShow } from "./commands/album";
 import { artistEdit, artistList, artistRemove, artistShow } from "./commands/artist";
 import { captureAlbum, captureArtist, captureSong } from "./commands/capture";
+import { configGet, configSet, configStatus } from "./commands/config";
 import { pause, play, resume, skip, status, stop } from "./commands/general";
 import { pull } from "./commands/pull";
 import { songAdd, songEdit, songList, songRemove, songShow } from "./commands/song";
@@ -28,6 +31,7 @@ const MANAGE_SONGS = "Manage songs";
 const MANAGE_ALBUMS = "Manage albums";
 const MANAGE_ARTISTS = "Manage artists";
 const MANAGE_DOWNLOADS = "Manage downloads";
+const MANAGE_CONFIG = "Manage configuration";
 
 const cli = createCommandFramework("bgmctl");
 const validateSongDuration = (input: string) => validateTimeSpanMs(input, true);
@@ -541,6 +545,50 @@ cli.registerCommand({
   args: [],
   flags: [],
   run: pull,
+});
+
+cli.registerCommand({
+  route: ["config", "status"],
+  category: MANAGE_CONFIG,
+  description: "Show all configuration options",
+  args: [],
+  flags: [],
+  run: configStatus,
+});
+
+cli.registerCommand({
+  route: ["config", "get"],
+  category: MANAGE_CONFIG,
+  description: "Get a configuration value",
+  args: [
+    {
+      name: "key",
+      description: "The configuration option to show",
+      validate: validateConfigKey,
+    },
+  ],
+  flags: [],
+  run: configGet,
+});
+
+cli.registerCommand({
+  route: ["config", "set"],
+  category: MANAGE_CONFIG,
+  description: "Set a configuration value",
+  args: [
+    {
+      name: "key",
+      description: "The configuration option to set",
+      validate: validateConfigKey,
+    },
+    {
+      name: "value",
+      description: "The new value to set",
+      validate: validateConfigValue,
+    },
+  ],
+  flags: [],
+  run: configSet,
 });
 
 process.exit(await cli.handle(args));
