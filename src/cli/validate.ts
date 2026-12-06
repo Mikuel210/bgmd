@@ -7,6 +7,7 @@ import {
 
 import { statSync } from "node:fs";
 import { fuzzySearch, promptOptions, type Result, validatePositiveInteger } from "onectl";
+import type { Config } from "../core/config";
 import { type Album, type Artist, type Entity, type Song } from "../core/library";
 import { stringifyAlbum, stringifyArtist, stringifySong } from "./formatter";
 
@@ -342,18 +343,19 @@ export async function validateArtist(input: string): Promise<Result<Artist>> {
 }
 
 // Config
-const CONFIG_VALIDATORS: Record<string, (input: string) => Promise<Result<unknown>>> = {
+const CONFIG_VALIDATORS: Record<keyof Config, (input: string) => Promise<Result<unknown>>> = {
   musicPath: validateDirectory,
   concurrentDownloads: validatePositiveInteger,
   concurrentTasks: validatePositiveInteger,
   defaultPull: validateBoolean,
+  statusHistoryItems: validateIntegerGte0,
   statusQueueItems: validateIntegerGte0,
 };
 
-let lastConfigKey: string | undefined;
+let lastConfigKey: keyof Config | undefined;
 
 export async function validateConfigKey(input: string): Promise<Result<string>> {
-  lastConfigKey = Object.keys(CONFIG_VALIDATORS).find(e => e.toLowerCase() == input.toLowerCase());
+  lastConfigKey = Object.keys(CONFIG_VALIDATORS).find(e => e.toLowerCase() == input.toLowerCase()) as keyof Config;
 
   if (lastConfigKey) {
     return {

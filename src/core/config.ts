@@ -10,6 +10,7 @@ export const ConfigSchema = z.object({
   concurrentDownloads: z.int().gt(0).default(5),
   concurrentTasks: z.int().gt(0).default(10),
   defaultPull: z.boolean().default(true),
+  statusHistoryItems: z.int().gte(0).default(5),
   statusQueueItems: z.int().gte(0).default(20),
 });
 

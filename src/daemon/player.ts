@@ -3,7 +3,7 @@ import type { Result } from "onectl";
 import type { Entity, Song, Status } from "../core/library";
 const Player = require("mpris-service");
 
-let status: Status = { playing: false };
+let status: Status = { playing: false, history: [] };
 let process: Bun.Subprocess | null = null;
 let socketPath: string | null = null;
 let socket: Socket | null = null;
@@ -41,11 +41,16 @@ export function songsFromEntity(entity: Entity): Song[] {
 }
 
 export function playReplace(songs: Song[]): Result<Status> {
+  if (status.playing) {
+    status.history.push(status.song);
+  }
+
   status = {
     playing: true,
     paused: false,
     song: songs[0]!,
     queue: songs.slice(1),
+    history: status.history,
   };
 
   const result = play();
@@ -65,6 +70,7 @@ export function playNext(songs: Song[]): Result<Status> {
     paused: false,
     song: status.song,
     queue: songs.concat(status.queue),
+    history: status.history,
   };
 
   return {
@@ -81,6 +87,7 @@ export function playLast(songs: Song[]): Result<Status> {
     paused: false,
     song: status.song,
     queue: status.queue.concat(songs),
+    history: status.history,
   };
 
   return {
@@ -186,11 +193,14 @@ export function skip(): Status {
     return status;
   }
 
+  status.history.push(status.song);
+
   status = {
     playing: true,
     paused: false,
     song: status.queue[0]!,
     queue: status.queue.slice(1),
+    history: status.history,
   };
 
   play();
@@ -221,8 +231,13 @@ export function resume(): Status {
 export function stop(): Status {
   kill();
 
+  if (status.playing) {
+    status.history.push(status.song);
+  }
+
   status = {
     playing: false,
+    history: status.history,
   };
 
   player.playbackStatus = Player.PLAYBACK_STATUS_STOPPED;

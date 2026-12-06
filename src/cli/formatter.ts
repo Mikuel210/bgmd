@@ -6,16 +6,8 @@ export const DARK_TEAL = "#80CBC4";
 export const DARK_GREY = "#9E9E9E";
 export const LIGHT_GREY = "#BDBDBD";
 
-export async function logStatus(status: Status, showQueue: boolean = true): Promise<number> {
-  if (!status.playing) {
-    console.log("Nothing playing");
-    return 0;
-  }
-
-  console.log(`${status.paused ? "Paused" : "Now playing"}: ${stringifySong(status.song)}`);
-  if (status.queue.length == 0 || !showQueue) return 0;
-
-  // Get max queue items
+export async function logStatus(status: Status, showHistoryQueue: boolean = true): Promise<number> {
+  // Get config
   const configResult = await get_config();
 
   if (!configResult.success) {
@@ -23,12 +15,43 @@ export async function logStatus(status: Status, showQueue: boolean = true): Prom
     return 1;
   }
 
+  const statusHistoryItems = configResult.value.statusHistoryItems;
   const statusQueueItems = configResult.value.statusQueueItems;
+
+  // History
+  if (status.history.length != 0 && showHistoryQueue) {
+    console.log("History:");
+
+    const items = Math.min(status.history.length, statusHistoryItems);
+    if (status.history.length > statusHistoryItems) console.log("  (...)");
+
+    for (let i = 0; i < items; i++) {
+      const song = status.history[status.history.length - i - 1]!;
+      const number = (items - i).toString().padStart(items.toString().length);
+      console.log(`  [${number}] ${song.trackNumber}. ${stringifySong(song)}`);
+    }
+
+    console.log();
+  }
+
+  // Current song
+  if (!status.playing) {
+    console.log("Nothing playing");
+    return 0;
+  }
+
+  console.log(`${status.paused ? "Paused" : "Now playing"}: ${stringifySong(status.song)}`);
+
+  // Queue
+  if (status.queue.length == 0 || !showHistoryQueue) return 0;
+  const items = Math.min(status.queue.length, statusQueueItems);
+
   console.log("\nQueue:");
 
-  for (let i = 0; i < Math.min(status.queue.length, statusQueueItems); i++) {
+  for (let i = 0; i < items; i++) {
     const song = status.queue[i]!;
-    console.log(`  [${i + 1}] ${song.trackNumber}. ${stringifySong(song)}`);
+    const number = (i + 1).toString().padStart(items.toString().length);
+    console.log(`  [${number}] ${song.trackNumber}. ${stringifySong(song)}`);
   }
 
   if (status.queue.length > statusQueueItems) console.log("  (...)");

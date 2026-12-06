@@ -69,7 +69,16 @@ export type Artist = z.infer<typeof ArtistSchema>;
 export type ArtistData = z.infer<typeof ArtistDataSchema>;
 export type Library = z.infer<typeof LibrarySchema>;
 
-export type Status = { playing: true; paused: boolean; song: Song; queue: Song[] } | { playing: false };
+export type Status = {
+  playing: true;
+  paused: boolean;
+  song: Song;
+  history: Song[];
+  queue: Song[];
+} | {
+  playing: false;
+  history: Song[];
+};
 
 export type Entity =
   | { type: "song"; value: Song }

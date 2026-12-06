@@ -65,7 +65,7 @@ export async function stop(args: Argument[], flags: Flag[]): Promise<number> {
     return 1;
   }
 
-  return await logStatus(result.value);
+  return await logStatus(result.value, false);
 }
 
 export async function status(): Promise<number> {
