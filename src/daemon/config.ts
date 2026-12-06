@@ -76,7 +76,7 @@ export function getConfigKey(key: string): Promise<Result<unknown>> {
 
     return {
       success: true,
-      value: config[key],
+      value: config[keyResult.data],
     };
   });
 }
@@ -92,7 +92,8 @@ export function setConfigKey(key: string, value: unknown): Promise<Result<Config
       };
     }
 
-    const valueResult = ConfigSchema.shape[key].safeParse(value);
+    const keyValue = keyResult.data;
+    const valueResult = ConfigSchema.shape[keyValue].safeParse(value);
 
     if (!valueResult.success) {
       return {
@@ -101,7 +102,7 @@ export function setConfigKey(key: string, value: unknown): Promise<Result<Config
       };
     }
 
-    config[key] = value;
+    Object.assign(config, { [keyValue]: valueResult.data });
 
     return {
       success: true,

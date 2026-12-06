@@ -3,7 +3,7 @@ import { logObject } from "onectl";
 import type { Artist, ArtistData } from "../../core/library";
 import { delete_libraryArtists, get_libraryArtists, put_libraryArtists } from "../connection";
 import { formatPull, stringifyAlbum, stringifyArtist } from "../formatter";
-import { resolveArtistPull } from "./pull";
+import { resolveArtistPull } from "./download";
 
 export async function artistList(args: Argument[], flags: Flag[]): Promise<number> {
   const result = await get_libraryArtists();

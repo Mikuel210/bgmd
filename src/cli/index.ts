@@ -22,8 +22,8 @@ import { albumEdit, albumList, albumRemove, albumShow } from "./commands/album";
 import { artistEdit, artistList, artistRemove, artistShow } from "./commands/artist";
 import { captureAlbum, captureArtist, captureSong } from "./commands/capture";
 import { configGet, configSet, configStatus } from "./commands/config";
+import { pull, purge } from "./commands/download";
 import { pause, play, resume, skip, status, stop } from "./commands/general";
-import { pull } from "./commands/pull";
 import { songAdd, songEdit, songList, songRemove, songShow } from "./commands/song";
 
 const CONTROL_PLAYBACK = "Control playback";
@@ -545,6 +545,15 @@ cli.registerCommand({
   args: [],
   flags: [],
   run: pull,
+});
+
+cli.registerCommand({
+  route: ["purge"],
+  category: MANAGE_DOWNLOADS,
+  description: "Remove downloads for songs not set to pull",
+  args: [],
+  flags: [],
+  run: purge,
 });
 
 cli.registerCommand({

@@ -9,7 +9,7 @@ import type { Argument, Flag } from "onectl";
 import { logObject } from "onectl";
 import { type Song, type SongData, SongState } from "../../core/library";
 import { formatMs, formatPull, stringifySong } from "../formatter";
-import { resolveSongPull } from "./pull";
+import { resolveSongPull } from "./download";
 
 export async function songList(args: Argument[], flags: Flag[]): Promise<number> {
   const result = await get_librarySongs();

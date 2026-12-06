@@ -4,7 +4,7 @@ import { logObject } from "onectl";
 import type { Album, AlbumData } from "../../core/library";
 import { delete_libraryAlbums, get_libraryAlbums, put_libraryAlbums } from "../connection";
 import { DARK_GREY, formatPull, stringifyAlbum } from "../formatter";
-import { resolveAlbumPull } from "./pull";
+import { resolveAlbumPull } from "./download";
 
 export async function albumList(args: Argument[], flags: Flag[]): Promise<number> {
   const result = await get_libraryAlbums();

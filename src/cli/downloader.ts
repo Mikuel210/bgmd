@@ -12,7 +12,7 @@ const RESERVED = /^\.+$/;
 const WINDOWS = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
 const REPLACEMENT = "_";
 
-function sanitize(input: string): string {
+export function sanitize(input: string): string {
   return input
     .replace(ILLEGAL, REPLACEMENT)
     .replace(CONTROL, REPLACEMENT)

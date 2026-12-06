@@ -141,7 +141,7 @@ export async function validateOptionalBoolean(input: string): Promise<Result<boo
       success: true,
       value: false,
     };
-  } else if (input == "inherit" || input == "unset") {
+  } else if (input == "inherit" || input == "i" || input == "unset" || input == "u") {
     return {
       success: true,
       value: undefined,
