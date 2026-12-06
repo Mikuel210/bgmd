@@ -26,7 +26,7 @@ export async function logStatus(status: Status, showHistoryQueue: boolean = true
     if (status.history.length > statusHistoryItems) console.log("  (...)");
 
     for (let i = 0; i < items; i++) {
-      const song = status.history[status.history.length - i - 1]!;
+      const song = status.history[status.history.length - items + i]!;
       const number = (items - i).toString().padStart(items.toString().length);
       console.log(`  [${number}] ${song.trackNumber}. ${stringifySong(song)}`);
     }
