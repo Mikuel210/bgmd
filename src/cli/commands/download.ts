@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { rmdir } from "node:fs/promises";
 import path from "node:path";
 import type { Argument, Flag, Result } from "onectl";
@@ -77,7 +78,7 @@ export async function pull(args: Argument[], flags: Flag[]): Promise<number> {
   const toPull = songsResult.value.filter(
     (song) =>
       song.youtubeSource
-      && !song.localSource
+      && (!song.localSource || !existsSync(song.localSource))
       && (song.pull ?? song.albumPull ?? song.artistPull ?? defaultPull),
   );
 
