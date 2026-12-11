@@ -1,6 +1,7 @@
 import { sleep, type Socket } from "bun";
 import type { Result } from "onectl";
 import type { Entity, Song, Status } from "../core/library";
+
 const Player = require("mpris-service");
 
 let status: Status = { playing: false, history: [] };
@@ -117,13 +118,21 @@ function play(): Result<Status> {
 
   // Spawn mpv process
   let command: string[] = [];
-  const format = "--ytdl-format=bestaudio[protocol=m3u8_native]/best[protocol=m3u8_native]/bestaudio/best";
+  const format =
+    "--ytdl-format=bestaudio[protocol=m3u8_native]/best[protocol=m3u8_native]/bestaudio/best";
   socketPath = `/tmp/mpv-${crypto.randomUUID()}.sock`;
 
   if (song.localSource) {
     command = ["mpv", `--input-ipc-server=${socketPath}`, song.localSource, "--aid=1", format];
   } else if (song.youtubeSource) {
-    command = ["mpv", `--input-ipc-server=${socketPath}`, song.youtubeSource, "--no-video", "--aid=1", format];
+    command = [
+      "mpv",
+      `--input-ipc-server=${socketPath}`,
+      song.youtubeSource,
+      "--no-video",
+      "--aid=1",
+      format,
+    ];
   } else {
     return {
       success: false,
@@ -224,6 +233,7 @@ export function resume(): Status {
   send(["set_property", "pause", false]);
   status.paused = false;
   player.playbackStatus = Player.PLAYBACK_STATUS_PLAYING;
+  playTime += Date.now() - pauseTime;
 
   return status;
 }
