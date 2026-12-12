@@ -3,6 +3,8 @@ import {
   AlbumDataSchema,
   type Artist,
   ArtistDataSchema,
+  type Axis,
+  AxisSchema,
   type PlaybackRequest,
   type Song,
   SongDataSchema,
@@ -11,16 +13,20 @@ import {
 } from "../core/library";
 
 import {
+  addAxis,
   addSong,
   editAlbum,
   editArtist,
+  editAxis,
   editSong,
   getAlbums,
   getArtists,
+  getAxes,
   getSong,
   getSongs,
   removeAlbum,
   removeArtist,
+  removeAxis,
   removeSong,
   validateSong,
 } from "./library";
@@ -47,6 +53,7 @@ type Cache<T> = { valid: false } | { valid: true; value: T; full: boolean };
 let songsCache: Cache<Record<string, Song>> = { valid: false };
 let albumsCache: Cache<Album[]> = { valid: false };
 let artistsCache: Cache<Artist[]> = { valid: false };
+let axisCache: Cache<Axis[]> = { valid: false };
 let configCache: Cache<Record<string, unknown>> = { valid: false };
 
 export function serve(): void {
@@ -386,6 +393,124 @@ export function serve(): void {
           songsCache = { valid: false };
           albumsCache = { valid: false };
           artistsCache = { valid: false };
+          return Response.json(deleteResult.value, { status: 200 });
+        },
+      },
+      "/axis": {
+        GET: async () => {
+          if (!axisCache.valid || !axisCache.full) {
+            const result = await getAxes();
+
+            if (!result.success) {
+              return Response.json({ error: result.error }, { status: 500 });
+            }
+
+            axisCache = { valid: true, value: result.value, full: true };
+          }
+
+          return Response.json(axisCache.value, { status: 200 });
+        },
+
+        POST: async (request) => {
+          // Validate axis
+          const result = AxisSchema.safeParse(await request.json());
+
+          if (!result.success) {
+            return Response.json(
+              { error: z.prettifyError(result.error!), issues: z.prettifyError(result.error!) },
+              { status: 400 },
+            );
+          }
+
+          const axis = result.data;
+
+          // Add axis
+          const addResult = await addAxis(axis);
+
+          if (!addResult.success) {
+            return Response.json({ error: addResult.error }, { status: 500 });
+          }
+
+          if (axisCache.valid) {
+            axisCache.value.push(addResult.value);
+          }
+
+          return Response.json(addResult.value, { status: 201 });
+        },
+
+        PUT: async (request) => {
+          const body = (await request.json()) as Record<string, any>;
+          const oldAxisResult = AxisSchema.safeParse(body.oldAxis);
+          const newAxisResult = AxisSchema.safeParse(body.newAxis);
+
+          if (!oldAxisResult.success) {
+            return Response.json(
+              { error: "Invalid axis", issues: z.prettifyError(oldAxisResult.error!) },
+              { status: 400 },
+            );
+          }
+
+          if (!newAxisResult.success) {
+            return Response.json(
+              { error: "Invalid axis", issues: z.prettifyError(newAxisResult.error!) },
+              { status: 400 },
+            );
+          }
+
+          // Update axis
+          const editResult = await editAxis(oldAxisResult.data, newAxisResult.data);
+
+          if (!editResult.success) {
+            return Response.json({ error: editResult.error }, { status: 500 });
+          }
+
+          if (axisCache.valid) {
+            const match = axisCache.value.find((e) =>
+              e.name == oldAxisResult.data.name
+              && e.max == oldAxisResult.data.max
+              && e.min == oldAxisResult.data.min
+            );
+
+            if (match) {
+              match.name = newAxisResult.data.name;
+              match.max = newAxisResult.data.max;
+              match.min = newAxisResult.data.min;
+            }
+          }
+
+          return Response.json(editResult.value, { status: 200 });
+        },
+
+        DELETE: async (request) => {
+          const body = (await request.json()) as Record<string, any>;
+          const axisResult = AxisSchema.safeParse(body);
+
+          if (!axisResult.success) {
+            return Response.json(
+              { error: "Invalid axis", issues: z.prettifyError(axisResult.error!) },
+              { status: 400 },
+            );
+          }
+
+          // Delete axis
+          const deleteResult = await removeAxis(axisResult.data);
+
+          if (!deleteResult.success) {
+            return Response.json({ error: deleteResult.error }, { status: 500 });
+          }
+
+          if (axisCache.valid) {
+            const matchIndex = axisCache.value.findIndex((e) =>
+              e.name == axisResult.data.name
+              && e.max == axisResult.data.max
+              && e.min == axisResult.data.min
+            );
+
+            if (matchIndex != -1) {
+              axisCache.value.splice(matchIndex, 1);
+            }
+          }
+
           return Response.json(deleteResult.value, { status: 200 });
         },
       },

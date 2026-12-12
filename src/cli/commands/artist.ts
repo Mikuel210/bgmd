@@ -66,6 +66,11 @@ export async function artistEdit(args: Argument[], flags: Flag[]): Promise<numbe
   }
 
   // Update album
+  if (!changesMade) {
+    console.log("No changes made");
+    return 0;
+  }
+
   const result = await put_libraryArtists(oldData, newData);
 
   if (!result.success) {
@@ -73,9 +78,7 @@ export async function artistEdit(args: Argument[], flags: Flag[]): Promise<numbe
     return 1;
   }
 
-  if (changesMade) console.log(`Artist updated: ${stringifyArtist(result.value)}`);
-  else console.warn("No changes made");
-
+  console.log(`Artist updated: ${stringifyArtist(result.value)}`);
   return 0;
 }
 

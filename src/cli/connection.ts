@@ -3,6 +3,7 @@ import type {
   AlbumData,
   Artist,
   ArtistData,
+  Axis,
   PlaybackRequest,
   Song,
   SongData,
@@ -137,5 +138,34 @@ export async function put_configKey(key: string, value: unknown): Promise<Result
     method: "PUT",
     body: JSON.stringify(value),
     headers: { "Content-type": "application/json" },
+  });
+}
+
+// Axes
+export async function get_axis(): Promise<Result<Axis[]>> {
+  return await fetchResult(DAEMON_URL + "axis");
+}
+
+export async function post_axis(axis: Axis): Promise<Result<Axis>> {
+  return await fetchResult(DAEMON_URL + "axis", {
+    method: "POST",
+    body: JSON.stringify(axis),
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+export async function put_axis(oldAxis: Axis, newAxis: Axis): Promise<Result<Axis>> {
+  return await fetchResult(DAEMON_URL + "axis", {
+    method: "PUT",
+    body: JSON.stringify({ oldAxis, newAxis }),
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+export async function delete_axis(axis: Axis): Promise<Result<Axis>> {
+  return await fetchResult(DAEMON_URL + "axis", {
+    method: "DELETE",
+    body: JSON.stringify(axis),
+    headers: { "Content-Type": "application/json" },
   });
 }

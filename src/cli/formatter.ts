@@ -1,5 +1,5 @@
 import { styleText } from "node:util";
-import type { Album, Artist, Song, Status } from "../core/library";
+import type { Album, Artist, Axis, Song, Status } from "../core/library";
 import { get_config } from "./connection";
 
 export const DARK_TEAL = "#80CBC4";
@@ -81,6 +81,10 @@ export function stringifyAlbum(album: Album): string {
 export function stringifyArtist(artist: Artist): string {
   const albums = `${artist.albums.length} album${artist.albums.length == 1 ? "" : "s"}`;
   return `${artist.name} ${styleText(DARK_GREY, `(${albums})`)}`;
+}
+
+export function stringifyAxis(axis: Axis): string {
+  return `${axis.name} (${axis.min} - ${axis.max})`;
 }
 
 export function formatPull(pull: boolean | undefined, resolved: boolean): string {

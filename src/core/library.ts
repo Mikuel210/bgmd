@@ -49,14 +49,14 @@ export const ArtistSchema = z.object({
 
 export const ArtistDataSchema = ArtistSchema.omit({ albums: true });
 
-export const DimensionSchema = z.object({
+export const AxisSchema = z.object({
   name: z.string(),
-  min: z.number(),
-  max: z.number(),
+  min: z.int(),
+  max: z.int(),
 });
 
 export const LibrarySchema = z.object({
-  dimensions: z.array(DimensionSchema).default([]),
+  axes: z.array(AxisSchema).default([]),
   songs: z.array(SongSchema).default([]),
 });
 
@@ -67,6 +67,7 @@ export type Album = z.infer<typeof AlbumSchema>;
 export type AlbumData = z.infer<typeof AlbumDataSchema>;
 export type Artist = z.infer<typeof ArtistSchema>;
 export type ArtistData = z.infer<typeof ArtistDataSchema>;
+export type Axis = z.infer<typeof AxisSchema>;
 export type Library = z.infer<typeof LibrarySchema>;
 
 export type Status = {

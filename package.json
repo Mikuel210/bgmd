@@ -3,6 +3,9 @@
   "module": "src/index.ts",
   "type": "module",
   "private": true,
+  "scripts": {
+    "postinstall": "bun update onectl --ignore-scripts"
+  },
   "devDependencies": {
     "@types/bun": "latest"
   },

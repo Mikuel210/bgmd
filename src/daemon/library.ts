@@ -3,6 +3,7 @@ import {
   type AlbumData,
   type Artist,
   type ArtistData,
+  type Axis,
   type Library,
   LibrarySchema,
   type Song,
@@ -120,7 +121,9 @@ export async function addSong(data: SongData, explicitTrackNumber: boolean): Pro
 
       // Pick next valid track number
       const discSongs = library.songs
-        .filter((e) => e.artist == data.artist && e.album == data.album && e.discNumber == data.discNumber)
+        .filter((e) =>
+          e.artist == data.artist && e.album == data.album && e.discNumber == data.discNumber
+        )
         .sort((a, b) => a.trackNumber - b.trackNumber);
 
       let lastTrackNumber = 0;
@@ -183,7 +186,11 @@ export function editSong(song: Song): Promise<Result<Song>> {
     const songIndex = library.songs.findIndex((e) => e.id == song.id);
 
     if (songIndex != -1) {
-      library.songs = [...library.songs.slice(0, songIndex), song, ...library.songs.slice(songIndex + 1)];
+      library.songs = [
+        ...library.songs.slice(0, songIndex),
+        song,
+        ...library.songs.slice(songIndex + 1),
+      ];
 
       return {
         success: true,
@@ -256,7 +263,9 @@ export async function editAlbum(oldData: AlbumData, newData: AlbumData): Promise
     if (!albumsResult.success) return albumsResult;
 
     // Find match
-    const match = albumsResult.value.find((e) => e.name == oldData.name && e.artist == oldData.artist);
+    const match = albumsResult.value.find((e) =>
+      e.name == oldData.name && e.artist == oldData.artist
+    );
 
     if (!match) {
       return {
@@ -353,7 +362,10 @@ export async function getArtists(): Promise<Result<Artist[]>> {
   };
 }
 
-export async function editArtist(oldData: ArtistData, newData: ArtistData): Promise<Result<Artist>> {
+export async function editArtist(
+  oldData: ArtistData,
+  newData: ArtistData,
+): Promise<Result<Artist>> {
   const artistsResult = await getArtists();
 
   return withLibrary(async (library) => {
@@ -370,7 +382,8 @@ export async function editArtist(oldData: ArtistData, newData: ArtistData): Prom
     }
 
     // Find collision
-    const collision = oldData.name != newData.name && artistsResult.value.find((e) => e.name == newData.name);
+    const collision = oldData.name != newData.name
+      && artistsResult.value.find((e) => e.name == newData.name);
 
     if (collision) {
       return {
@@ -435,6 +448,117 @@ export async function removeArtist(data: ArtistData): Promise<Result<Artist>> {
     return {
       success: true,
       value: match,
+    };
+  });
+}
+
+// Axis management
+export async function getAxes(): Promise<Result<Axis[]>> {
+  return withLibrary(async (library) => {
+    return {
+      success: true,
+      value: library.axes,
+    };
+  });
+}
+
+export async function addAxis(axis: Axis): Promise<Result<Axis>> {
+  return withLibrary(async (library) => {
+    if (axis.max < axis.min) {
+      return {
+        success: false,
+        error: "Max value must be greater than min value",
+      };
+    }
+
+    // Find collision
+    const collision = library.axes.find((e) => e.name == axis.name);
+
+    if (collision) {
+      return {
+        success: false,
+        error: "An axis with the same name already exists",
+      };
+    }
+
+    // Add axis
+    library.axes.push(axis);
+
+    return {
+      success: true,
+      value: axis,
+    };
+  });
+}
+
+export async function editAxis(oldAxis: Axis, newAxis: Axis): Promise<Result<Axis>> {
+  return withLibrary(async (library) => {
+    // Find match
+    const match = library.axes.find((e) =>
+      e.name == oldAxis.name
+      && e.max == oldAxis.max
+      && e.min == oldAxis.min
+    );
+
+    if (!match) {
+      return {
+        success: false,
+        error: "Axis not found",
+      };
+    }
+
+    // Find collision
+    const collision = oldAxis.name != newAxis.name
+      && library.axes.find((e) => e.name == newAxis.name);
+
+    if (collision) {
+      return {
+        success: false,
+        error: "An axis with the same name already exists",
+      };
+    }
+
+    // Validate and edit axis
+    if (newAxis.max < newAxis.min) {
+      return {
+        success: false,
+        error: "Max value must be greater than min value",
+      };
+    }
+
+    match.name = newAxis.name;
+    match.max = newAxis.max;
+    match.min = newAxis.min;
+
+    return {
+      success: true,
+      value: newAxis,
+    };
+  });
+}
+
+export async function removeAxis(axis: Axis): Promise<Result<Axis>> {
+  return withLibrary(async (library) => {
+    // Find match
+    const matchIndex = library.axes.findIndex((e) =>
+      e.name == axis.name
+      && e.max == axis.max
+      && e.min == axis.min
+    );
+
+    if (matchIndex == -1) {
+      return {
+        success: false,
+        error: "Axis not found",
+      };
+    }
+
+    // Remove axis
+    library.axes.splice(matchIndex, 1);
+
+    return {
+      success: true,
+      value: axis,
     };
   });
 }

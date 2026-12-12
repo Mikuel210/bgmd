@@ -1,17 +1,19 @@
 import {
   validateAlbum,
   validateArtist,
+  validateAxis,
   validateConfigKey,
   validateConfigValue,
   validateEntity,
   validateLocalSource,
-  validateOptionalBoolean,
   validateSong,
   validateYouTubeSource,
 } from "./validate";
 
 import {
   createCommandFramework,
+  validateInteger,
+  validateOptionalBoolean,
   validatePositiveInteger,
   validateString,
   validateSwitch,
@@ -25,12 +27,14 @@ import { configGet, configSet, configStatus } from "./commands/config";
 import { pull, purge } from "./commands/download";
 import { pause, play, resume, skip, status, stop } from "./commands/general";
 import { songAdd, songEdit, songList, songRemove, songShow } from "./commands/song";
+import { axisAdd, axisEdit, axisList, axisRemove, axisShow } from "./commands/mood";
 
 const CONTROL_PLAYBACK = "Control playback";
 const MANAGE_SONGS = "Manage songs";
 const MANAGE_ALBUMS = "Manage albums";
 const MANAGE_ARTISTS = "Manage artists";
 const MANAGE_DOWNLOADS = "Manage downloads";
+const MANAGE_AXES = "Manage axes";
 const MANAGE_CONFIG = "Manage configuration";
 
 const cli = createCommandFramework("bgmctl");
@@ -44,6 +48,8 @@ cli.registerCommand({
   flags: [],
   run: cli.root,
 });
+
+// Control playback
 
 cli.registerCommand({
   route: ["status"],
@@ -120,6 +126,8 @@ cli.registerCommand({
   flags: [],
   run: stop,
 });
+
+// Manage songs
 
 cli.registerCommand({
   route: ["song"],
@@ -334,6 +342,8 @@ cli.registerCommand({
   run: songRemove,
 });
 
+// Manage albums
+
 cli.registerCommand({
   route: ["album"],
   description: MANAGE_ALBUMS,
@@ -440,6 +450,8 @@ cli.registerCommand({
   run: albumRemove,
 });
 
+// Manage artists
+
 cli.registerCommand({
   route: ["artist"],
   description: MANAGE_ARTISTS,
@@ -538,6 +550,8 @@ cli.registerCommand({
   run: artistRemove,
 });
 
+// Manage downloads
+
 cli.registerCommand({
   route: ["pull"],
   category: MANAGE_DOWNLOADS,
@@ -555,6 +569,123 @@ cli.registerCommand({
   flags: [],
   run: purge,
 });
+
+// Manage axes
+
+cli.registerCommand({
+  route: ["axis"],
+  description: MANAGE_AXES,
+  args: [],
+  flags: [],
+  executable: false,
+});
+
+cli.registerCommand({
+  route: ["axis", "list"],
+  category: MANAGE_AXES,
+  description: "List all mood axes",
+  args: [],
+  flags: [],
+  run: axisList,
+});
+
+cli.registerCommand({
+  route: ["axis", "add"],
+  category: MANAGE_AXES,
+  description: "Add a new mood axis",
+  args: [
+    {
+      name: "name",
+      description: "The name of the mood axis",
+      validate: validateString,
+    },
+    {
+      name: "min",
+      description: "The minimum value of the axis",
+      validate: validateInteger,
+    },
+    {
+      name: "max",
+      description: "The maximum value of the axis",
+      validate: validateInteger,
+    },
+  ],
+  flags: [],
+  run: axisAdd,
+});
+
+cli.registerCommand({
+  route: ["axis", "show"],
+  category: MANAGE_AXES,
+  description: "Show the properties of a mood axis",
+  args: [
+    {
+      name: "axis",
+      description: "The name of the axis to show",
+      validate: validateAxis,
+      params: true,
+    },
+  ],
+  flags: [],
+  run: axisShow,
+});
+
+cli.registerCommand({
+  route: ["axis", "edit"],
+  category: MANAGE_AXES,
+  description: "Edit the properties of a mood axis",
+  args: [
+    {
+      name: "axis",
+      description: "The name of the axis to edit",
+      validate: validateAxis,
+      params: true,
+    },
+  ],
+  flags: [
+    {
+      shortName: "n",
+      longName: "name",
+      description: "Change the name of the axis",
+      switch: false,
+      validate: validateString,
+      params: true,
+    },
+    {
+      shortName: "m",
+      longName: "min",
+      description: "Change the minimum value of the axis",
+      switch: false,
+      validate: validateInteger,
+    },
+    {
+      shortName: "x",
+      longName: "max",
+      description: "Change the maximum value of the axis",
+      switch: false,
+      validate: validateInteger,
+    },
+  ],
+  run: axisEdit,
+});
+
+cli.registerCommand({
+  route: ["axis", "remove"],
+  category: MANAGE_AXES,
+  description: "Remove a mood axis",
+  args: [
+    {
+      name: "axis",
+      description: "The name of the axis to remove",
+      validate: validateAxis,
+      params: true,
+    },
+  ],
+  flags: [],
+  run: axisRemove,
+});
+
+// Manage config
 
 cli.registerCommand({
   route: ["config", "status"],

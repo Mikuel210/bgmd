@@ -139,6 +139,11 @@ export async function songEdit(args: Argument[], flags: Flag[]): Promise<number>
   }
 
   // Edit song
+  if (!changesMade) {
+    console.log("No changes made");
+    return 0;
+  }
+
   const result = await put_librarySongs(song);
 
   if (!result.success) {
@@ -146,9 +151,7 @@ export async function songEdit(args: Argument[], flags: Flag[]): Promise<number>
     return 1;
   }
 
-  if (changesMade) console.log(`Song updated: ${stringifySong(song)}`);
-  else console.warn("No changes made");
-
+  console.log(`Song updated: ${stringifySong(song)}`);
   return 0;
 }
 

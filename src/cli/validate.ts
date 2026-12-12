@@ -1,15 +1,24 @@
 import {
+  get_axis,
   get_libraryAlbums,
   get_libraryArtists,
   get_librarySongs,
   get_librarySongsId,
 } from "./connection";
 
-import { statSync } from "node:fs";
-import { fuzzySearch, promptOptions, type Result, validatePositiveInteger } from "onectl";
+import {
+  fuzzySearch,
+  promptOptions,
+  type Result,
+  validateBoolean,
+  validateDirectory,
+  validateNonNegativeInteger,
+  validatePositiveInteger,
+} from "onectl";
+
 import type { Config } from "../core/config";
-import { type Album, type Artist, type Entity, type Song } from "../core/library";
-import { stringifyAlbum, stringifyArtist, stringifySong } from "./formatter";
+import { type Album, type Artist, type Axis, type Entity, type Song } from "../core/library";
+import { stringifyAlbum, stringifyArtist, stringifyAxis, stringifySong } from "./formatter";
 
 const HTTP_PREFIXES = ["https://www.", "https://", "http://www.", "http://"];
 const YOUTUBE_PREFIXES = ["youtube.com/watch?v=", "youtu.be/"];
@@ -105,97 +114,6 @@ export async function validateEntity(input: string): Promise<Result<Entity>> {
   return {
     success: true,
     value: matchResult.value,
-  };
-}
-
-export async function validateBoolean(input: string): Promise<Result<boolean>> {
-  input = input.trim().toLowerCase();
-
-  if (input == "true" || input == "t") {
-    return {
-      success: true,
-      value: true,
-    };
-  } else if (input == "false" || input == "f") {
-    return {
-      success: true,
-      value: false,
-    };
-  } else {
-    return {
-      success: false,
-      error: "Value must be true, false or inherit",
-    };
-  }
-}
-
-export async function validateOptionalBoolean(input: string): Promise<Result<boolean | undefined>> {
-  input = input.trim().toLowerCase();
-
-  if (input == "true" || input == "t") {
-    return {
-      success: true,
-      value: true,
-    };
-  } else if (input == "false" || input == "f") {
-    return {
-      success: true,
-      value: false,
-    };
-  } else if (input == "inherit" || input == "i" || input == "unset" || input == "u") {
-    return {
-      success: true,
-      value: undefined,
-    };
-  } else {
-    return {
-      success: false,
-      error: "Value must be true, false or inherit",
-    };
-  }
-}
-
-export async function validateDirectory(input: string): Promise<Result<boolean>> {
-  return {
-    success: true,
-    value: statSync(input, { throwIfNoEntry: false })?.isDirectory() ?? false,
-  };
-}
-
-export async function validateIntegerGte0(input: string): Promise<Result<number>> {
-  if (input.trim() === "") {
-    return {
-      success: false,
-      error: "Value can't be empty",
-    };
-  }
-
-  const number = Number(input);
-
-  if (Number.isNaN(number)) {
-    return {
-      success: false,
-      error: "Value must be a number",
-    };
-  }
-
-  if (!Number.isInteger(number)) {
-    return {
-      success: false,
-      error: "Value must be an integer",
-    };
-  }
-
-  if (number < 0) {
-    return {
-      success: false,
-      error: "Value must be greater or equals to 0",
-    };
-  }
-
-  return {
-    success: true,
-    value: number,
   };
 }
 
@@ -342,20 +260,44 @@ export async function validateArtist(input: string): Promise<Result<Artist>> {
   };
 }
 
+// Axes
+export async function validateAxis(input: string): Promise<Result<Axis>> {
+  // Search for query
+  const axesResult = await get_axis();
+
+  if (!axesResult.success) {
+    return {
+      success: false,
+      error: `Failed to fetch axes: ${axesResult.error}`,
+    };
+  }
+
+  const searchOptions = fuzzySearch(axesResult.value, ["name"], input, 5);
+  const matchResult = await promptOptions(searchOptions, input, stringifyAxis, "an", "axis");
+  if (!matchResult.success) return matchResult;
+
+  return {
+    success: true,
+    value: matchResult.value,
+  };
+}
+
 // Config
 const CONFIG_VALIDATORS: Record<keyof Config, (input: string) => Promise<Result<unknown>>> = {
   musicPath: validateDirectory,
   concurrentDownloads: validatePositiveInteger,
   concurrentTasks: validatePositiveInteger,
   defaultPull: validateBoolean,
-  statusHistoryItems: validateIntegerGte0,
-  statusQueueItems: validateIntegerGte0,
+  statusHistoryItems: validateNonNegativeInteger,
+  statusQueueItems: validateNonNegativeInteger,
 };
 
 let lastConfigKey: keyof Config | undefined;
 
 export async function validateConfigKey(input: string): Promise<Result<string>> {
-  lastConfigKey = Object.keys(CONFIG_VALIDATORS).find(e => e.toLowerCase() == input.toLowerCase()) as keyof Config;
+  lastConfigKey = Object.keys(CONFIG_VALIDATORS).find(e =>
+    e.toLowerCase() == input.toLowerCase()
+  ) as keyof Config;
 
   if (lastConfigKey) {
     return {
